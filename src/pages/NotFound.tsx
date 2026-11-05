@@ -1,25 +1,39 @@
+import { useNavigate } from "react-router-dom";
+import { Brand, Button, Icon } from "../components/ui";
+
 export default function NotFound() {
+  const navigate = useNavigate();
+
   return (
-    <div className="flex flex-col items-center justify-center h-screen text-center px-4">
-      <h1 className="text-8xl font-bold text-gray-200">
-        404
-      </h1>
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-stone-50 px-6 py-12">
+      <div className="absolute -right-32 -top-36 size-112 rounded-full bg-teal-100/50 blur-3xl" />
+      <div className="absolute -bottom-40 -left-32 size-112 rounded-full bg-slate-200/70 blur-3xl" />
 
-      <h2 className="text-2xl font-bold text-gray-800 mt-4">
-        Page Not Found
-      </h2>
-
-      <p className="text-gray-600 mt-3 max-w-md">
-        Sorry, the equipment or page you are looking for
-        could not be found.
-      </p>
-
-      <button
-        onClick={() => window.location.href = "/catalog"}
-        className="mt-6 px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-      >
-        Back to Catalog
-      </button>
-    </div>
+      <section className="relative w-full max-w-xl text-center">
+        <div className="mb-16 flex justify-center">
+          <Brand />
+        </div>
+        <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-white text-teal-700 shadow-sm ring-1 ring-slate-200">
+          <Icon name="search" className="size-7" />
+        </div>
+        <p className="mt-8 text-sm font-bold uppercase tracking-[.2em] text-teal-700">Error 404</p>
+        <h1 className="mt-3 text-4xl font-bold tracking-tight text-slate-950 sm:text-5xl">
+          Page not found
+        </h1>
+        <p className="mx-auto mt-4 max-w-md text-base leading-7 text-slate-500">
+          This page may have moved, or the address may be incorrect. Head back to the equipment
+          catalog to continue.
+        </p>
+        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+          <Button onClick={() => navigate("/catalog")}>
+            Browse equipment <Icon name="arrow" />
+          </Button>
+          <Button variant="secondary" onClick={() => navigate("/")}>
+            Return to sign in
+          </Button>
+        </div>
+        <p className="mt-10 text-xs text-slate-400">EquipUSV · Campus inventory</p>
+      </section>
+    </main>
   );
 }
