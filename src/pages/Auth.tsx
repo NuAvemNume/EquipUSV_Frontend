@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Brand, Field, Icon, ModalShell } from "../components/ui";
+import { Brand } from "../components/ui";
 import { useToast } from "../components/ToastContext";
+import LoginForm from "../components/auth/LoginForm";
+import RegisterForm from "../components/auth/RegisterForm";
+import PasswordResetModal from "../components/auth/PasswordResetModal";
 
 const heroImage =
   "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=1600&q=85";
@@ -97,48 +100,11 @@ export default function Auth() {
             ))}
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-            <Field
-              label="Institutional email"
-              name="email"
-              type="email"
-              placeholder="name@usv.ro"
-              required
-            />
-            {error && (
-              <div className="flex gap-2 rounded-xl bg-rose-50 p-3 text-sm text-rose-700" role="alert">
-                <Icon name="alert" className="size-5 shrink-0" />
-                {error}
-              </div>
-            )}
-            {tab === "register" && (
-              <Field label="University ID number" name="id" placeholder="e.g. 20241234" required />
-            )}
-            <Field
-              label="Password"
-              name="password"
-              type="password"
-              placeholder="At least 8 characters"
-              minLength={8}
-              required
-            />
-            <div className="flex items-center justify-between text-sm">
-              <label className="flex items-center gap-2 text-slate-600">
-                <input type="checkbox" className="accent-teal-700" /> Remember me
-              </label>
-              <button
-                type="button"
-                onClick={() => setShowReset(true)}
-                className="font-semibold text-teal-700 hover:underline"
-              >
-                Forgot password?
-              </button>
-            </div>
-            <Button className="w-full" type="submit">
-              {tab === "login" ? "Sign in" : "Create account"}
-              <Icon name="arrow" />
-            </Button>
-          </form>
+          {tab === "login" ? (
+            <LoginForm error={error} onSubmit={handleSubmit} onForgotPassword={() => setShowReset(true)} />
+          ) : (
+            <RegisterForm error={error} onSubmit={handleSubmit} />
+          )}
           <button
             onClick={() => navigate("/catalog")}
             className="mt-5 w-full text-center text-xs font-medium text-slate-400 hover:text-teal-700"
@@ -149,7 +115,7 @@ export default function Auth() {
       </section>
 
       {showReset && (
-        <ResetModal
+        <PasswordResetModal
           onClose={() => setShowReset(false)}
           onSubmit={() => {
             setShowReset(false);
@@ -158,41 +124,5 @@ export default function Auth() {
         />
       )}
     </main>
-  );
-}
-
-interface ResetModalProps {
-  onClose: () => void;
-  onSubmit: () => void;
-}
-
-function ResetModal({ onClose, onSubmit }: ResetModalProps) {
-  return (
-    <ModalShell title="Reset your password" eyebrow="Account recovery" onClose={onClose}>
-      <form
-        className="p-6"
-        onSubmit={(event) => {
-          event.preventDefault();
-          onSubmit();
-        }}
-      >
-        <p className="mb-5 text-sm leading-6 text-slate-500">
-          Enter your institutional email and we’ll send a secure reset link valid for 30 minutes.
-        </p>
-        <Field
-          label="Institutional email"
-          name="email"
-          type="email"
-          placeholder="name@usv.ro"
-          required
-        />
-        <div className="mt-6 flex justify-end gap-3">
-          <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button type="submit">Send reset link</Button>
-        </div>
-      </form>
-    </ModalShell>
   );
 }

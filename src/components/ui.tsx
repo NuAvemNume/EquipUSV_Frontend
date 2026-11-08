@@ -1,5 +1,8 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import type { InputHTMLAttributes, ReactNode } from "react";
+import Button from "./design-system/Button";
+import Navbar from "./design-system/Navbar";
+
+export { Button };
 
 export type IconName =
   | "grid"
@@ -90,33 +93,6 @@ export function Icon({ name, className = "size-5" }: IconProps) {
     >
       {paths[name]}
     </svg>
-  );
-}
-
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "ghost" | "danger";
-}
-
-export function Button({
-  children,
-  variant = "primary",
-  className = "",
-  ...props
-}: ButtonProps) {
-  const styles = {
-    primary: "bg-teal-700 text-white shadow-sm hover:bg-teal-800",
-    secondary: "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50",
-    ghost: "text-slate-600 hover:bg-slate-100",
-    danger: "bg-red-600 text-white hover:bg-red-700",
-  };
-
-  return (
-    <button
-      className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-2 focus:ring-teal-600/30 disabled:cursor-not-allowed disabled:opacity-50 ${styles[variant]} ${className}`}
-      {...props}
-    >
-      {children}
-    </button>
   );
 }
 
@@ -240,73 +216,10 @@ interface DashboardShellProps {
 }
 
 export function DashboardShell({ children, admin = false }: DashboardShellProps) {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const navItems: { path: string; label: string; icon: IconName }[] = [
-    { path: "/catalog", label: "Catalog", icon: "grid" },
-    { path: "/reservations", label: "My reservations", icon: "calendar" },
-    { path: "/administration", label: "Administration", icon: "admin" },
-  ];
-
-  const renderNavItem = (item: (typeof navItems)[number], mobile = false) => {
-    const active = location.pathname === item.path;
-    const common = mobile
-      ? `flex flex-col items-center gap-1 rounded-lg py-2 text-[10px] font-bold ${active ? "bg-teal-50 text-teal-800" : "text-slate-500"}`
-      : `flex h-full items-center gap-2 border-b-2 px-3 text-sm font-semibold transition ${active ? admin ? "border-teal-400 text-white" : "border-teal-700 text-slate-950" : admin ? "border-transparent text-slate-400 hover:text-white" : "border-transparent text-slate-500 hover:text-slate-900"}`;
-
-    return (
-      <button
-        key={item.path}
-        onClick={() => navigate(item.path)}
-        aria-current={active ? "page" : undefined}
-        className={common}
-      >
-        <Icon name={item.icon} className={mobile ? "size-5" : "size-4"} />
-        {item.label}
-      </button>
-    );
-  };
-
   return (
     <div className={`min-h-screen pb-20 md:pb-0 ${admin ? "bg-slate-100" : "bg-stone-50"}`}>
-      <header
-        className={`sticky top-0 z-30 border-b ${admin ? "border-slate-800 bg-slate-950 text-white" : "border-slate-200 bg-white/95"} backdrop-blur`}
-      >
-        <div className="mx-auto flex h-18 max-w-[1600px] items-center gap-8 px-5 lg:px-8">
-          <Brand light={admin} />
-          <nav className="hidden h-full items-center gap-1 md:flex" aria-label="Main navigation">
-            {navItems.map((item) => renderNavItem(item))}
-          </nav>
-          <div className="ml-auto flex items-center gap-3">
-            <button
-              className={`relative rounded-full p-2 ${admin ? "text-slate-300 hover:bg-white/10" : "text-slate-500 hover:bg-slate-100"}`}
-              aria-label="Notifications"
-            >
-              <Icon name="bell" />
-              <span className="absolute right-1 top-1 size-2 rounded-full bg-rose-500 ring-2 ring-white" />
-            </button>
-            <div className={`h-8 w-px ${admin ? "bg-slate-700" : "bg-slate-200"}`} />
-            <div className="flex items-center gap-3">
-              <div className="grid size-9 place-items-center rounded-full bg-teal-100 text-sm font-bold text-teal-800">
-                AM
-              </div>
-              <div className="hidden sm:block">
-                <p className="text-sm font-bold">Alex Morgan</p>
-                <p className={`text-xs ${admin ? "text-teal-300" : "text-slate-500"}`}>
-                  {admin ? "ROLE_ADMIN" : "Student · Media"}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </header>
+      <Navbar admin={admin} />
       <main className="mx-auto max-w-[1600px] p-5 lg:p-8">{children}</main>
-      <nav
-        className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-3 border-t border-slate-200 bg-white p-2 md:hidden"
-        aria-label="Mobile navigation"
-      >
-        {navItems.map((item) => renderNavItem(item, true))}
-      </nav>
     </div>
   );
 }
