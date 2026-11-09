@@ -1,35 +1,23 @@
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, DashboardShell, Icon } from "../components/ui";
-import { useToast } from "../components/ToastContext";
-import CancelReservationModal from "../components/reservations/CancelReservationModal";
-import UserHistoryView from "../components/reservations/UserHistoryView";
-import UserReservationList from "../components/reservations/UserReservationList";
 
 export default function Reservations() {
-  const [tab, setTab] = useState<"current" | "history">("current");
-  const [showCancel, setShowCancel] = useState(false);
-  const notify = useToast();
   const navigate = useNavigate();
 
   return (
     <DashboardShell>
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div><p className="text-sm font-semibold text-teal-700">Management center</p><h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950">My reservations</h1><p className="mt-2 text-sm text-slate-500">Track pickups, returns, and booking history.</p></div>
-        <Button onClick={() => navigate("/catalog")}><Icon name="plus" /> New reservation</Button>
+      <div className="mb-8">
+        <p className="text-sm font-semibold text-teal-700">Reservations</p>
+        <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950">Reservation records</h1>
       </div>
-
-      <div className="mb-6 flex w-fit gap-1 rounded-xl bg-slate-200/70 p-1">
-        {([["current", "Active & upcoming"], ["history", "Rental history"]] as const).map(([key, label]) => (
-          <button key={key} onClick={() => setTab(key)} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === key ? "bg-white text-slate-950 shadow-sm" : "text-slate-500"}`}>{label}</button>
-        ))}
-      </div>
-
-      {tab === "current" ? (
-        <UserReservationList onManage={() => setShowCancel(true)} onReturnDetails={() => notify("Return it to Media Lab A before 17:00. Bring your university ID.")} />
-      ) : <UserHistoryView />}
-
-      {showCancel && <CancelReservationModal onClose={() => setShowCancel(false)} onConfirm={() => { setShowCancel(false); notify("Reservation canceled. Confirmation email sent."); }} />}
+      <section className="grid min-h-80 place-items-center rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+        <div className="max-w-md">
+          <Icon name="calendar" className="mx-auto size-10 text-slate-300" />
+          <h2 className="mt-4 font-bold text-slate-900">Reservation data is not connected</h2>
+          <p className="mt-2 text-sm leading-6 text-slate-500">The current backend provides equipment inventory management. It does not yet provide reservation records or booking actions.</p>
+          <Button className="mt-5" onClick={() => navigate("/catalog")}>Browse equipment</Button>
+        </div>
+      </section>
     </DashboardShell>
   );
 }

@@ -101,12 +101,12 @@ interface StatusProps {
 }
 
 export function Status({ value }: StatusProps) {
-  const tone =
-    value === "Available" || value === "Active" || value === "On time"
-      ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20"
-      : value === "Maintenance" || value === "Upcoming"
-        ? "bg-amber-50 text-amber-700 ring-amber-600/20"
-        : "bg-rose-50 text-rose-700 ring-rose-600/20";
+  const normalizedValue = value.toUpperCase();
+  const tone = ["AVAILABLE", "ACTIVE", "ON TIME"].includes(normalizedValue)
+    ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20"
+    : ["BORROWED", "UPCOMING"].includes(normalizedValue)
+      ? "bg-amber-50 text-amber-700 ring-amber-600/20"
+      : "bg-rose-50 text-rose-700 ring-rose-600/20";
 
   return (
     <span

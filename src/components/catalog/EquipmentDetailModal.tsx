@@ -1,20 +1,20 @@
 import type { Equipment } from "../../data/equipment";
-import { Button, ModalShell, Status } from "../ui";
+import { formatEquipmentValue } from "../../data/equipment";
+import { Button, Icon, ModalShell, Status } from "../ui";
 
 interface EquipmentDetailModalProps {
   item: Equipment;
   onClose: () => void;
-  onReserve: (item: Equipment) => void;
 }
 
-export default function EquipmentDetailModal({ item, onClose, onReserve }: EquipmentDetailModalProps) {
+export default function EquipmentDetailModal({ item, onClose }: EquipmentDetailModalProps) {
   return (
-    <ModalShell title={item.name} eyebrow={`${item.category} · ${item.assetId}`} onClose={onClose}>
+    <ModalShell title={item.name} eyebrow={formatEquipmentValue(item.category)} onClose={onClose}>
       <div className="p-6">
-        <img src={item.image} alt={item.name} className="aspect-video w-full rounded-2xl object-cover" />
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3"><Status value={item.status} /><span className="text-sm font-bold text-slate-700">Maximum {item.maxBookingDays} days per booking</span></div>
-        <p className="mt-4 text-sm leading-6 text-slate-500">University equipment supplied with its standard accessories. Pickup requires your university ID.</p>
-        <div className="mt-6 flex justify-end gap-3"><Button variant="secondary" onClick={onClose}>Close</Button><Button disabled={item.status !== "Available"} onClick={() => onReserve(item)}>Reserve equipment</Button></div>
+        <div className="grid aspect-video place-items-center rounded-2xl bg-linear-to-br from-slate-100 to-teal-50 text-slate-400"><Icon name="box" className="size-16 stroke-1" /></div>
+        <div className="mt-5"><Status value={formatEquipmentValue(item.status)} /></div>
+        <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-600">{item.description || "No description provided."}</p>
+        <div className="mt-6 flex justify-end"><Button variant="secondary" onClick={onClose}>Close</Button></div>
       </div>
     </ModalShell>
   );

@@ -6,7 +6,7 @@ interface NavbarProps {
 
 const links = [
   { path: "/catalog", label: "Catalog", icon: "grid" },
-  { path: "/reservations", label: "My reservations", icon: "calendar" },
+  { path: "/reservations", label: "Reservations", icon: "calendar" },
   { path: "/administration", label: "Administration", icon: "admin" },
 ] as const;
 
@@ -38,7 +38,7 @@ export default function Navbar({ admin = false }: NavbarProps) {
               <p className={`text-[10px] font-semibold uppercase tracking-widest ${admin ? "text-slate-400" : "text-slate-500"}`}>Campus inventory</p>
             </div>
           </div>
-          <nav className="hidden h-full items-center gap-1 md:flex" aria-label="Main navigation">
+          <nav className="ml-auto hidden h-full items-center gap-1 md:flex" aria-label="Main navigation">
             {links.map((item) => {
               const active = location.pathname === item.path;
               return (
@@ -53,25 +53,6 @@ export default function Navbar({ admin = false }: NavbarProps) {
               );
             })}
           </nav>
-          <div className="ml-auto flex items-center gap-3">
-            <button
-              className={`relative rounded-full p-2 ${admin ? "text-slate-300 hover:bg-white/10" : "text-slate-500 hover:bg-slate-100"}`}
-              aria-label="Notifications"
-            >
-              <svg className="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" />
-              </svg>
-              <span className="absolute right-1 top-1 size-2 rounded-full bg-rose-500 ring-2 ring-white" />
-            </button>
-            <div className={`h-8 w-px ${admin ? "bg-slate-700" : "bg-slate-200"}`} />
-            <div className="flex items-center gap-3">
-              <div className="grid size-9 place-items-center rounded-full bg-teal-100 text-sm font-bold text-teal-800">AM</div>
-              <div className="hidden sm:block">
-                <p className="text-sm font-bold">Alex Morgan</p>
-                <p className={`text-xs ${admin ? "text-teal-300" : "text-slate-500"}`}>{admin ? "ROLE_ADMIN" : "Student · Media"}</p>
-              </div>
-            </div>
-          </div>
         </div>
       </header>
       <nav className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-3 border-t border-slate-200 bg-white p-2 md:hidden" aria-label="Mobile navigation">
