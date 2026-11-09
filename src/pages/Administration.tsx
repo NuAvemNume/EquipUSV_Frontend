@@ -4,7 +4,7 @@ import { useToast } from "../components/ToastContext";
 import AddEquipmentModal from "../components/admin/AddEquipmentModal";
 import EquipmentManagementTable from "../components/admin/EquipmentManagementTable";
 import ConfirmationModal from "../components/design-system/ConfirmationModal";
-import { createEquipment, deleteEquipment, fetchEquipment, updateEquipment } from "../data/equipmentApi";
+import { createEquipmentBatch, deleteEquipment, fetchEquipment, updateEquipment } from "../data/equipmentApi";
 import type { Equipment, EquipmentInput } from "../data/equipment";
 
 function Metric({ label, value }: { label: string; value: number }) {
@@ -38,14 +38,18 @@ export default function Administration() {
     void loadEquipment();
   }, [loadEquipment]);
 
-  async function saveEquipment(input: EquipmentInput) {
-    const saved = editing ? await updateEquipment(editing.id, input) : await createEquipment(input);
-    setItems((current) => editing
-      ? current.map((item) => item.id === saved.id ? saved : item)
-      : [saved, ...current]);
+  async function saveEquipment(input: EquipmentInput, quantity: number) {
+    if (editing) {
+      const saved = await updateEquipment(editing.id, input);
+      setItems((current) => current.map((item) => item.id === saved.id ? saved : item));
+      notify("Equipment unit updated.");
+    } else {
+      const created = await createEquipmentBatch({ ...input, quantity });
+      setItems((current) => [...created, ...current]);
+      notify(`${created.length} equipment ${created.length === 1 ? "unit" : "units"} added.`);
+    }
     setIsFormOpen(false);
     setEditing(undefined);
-    notify(editing ? "Equipment updated." : "Equipment created.");
   }
 
   async function confirmDelete() {
@@ -70,6 +74,7 @@ export default function Administration() {
         <div>
           <div className="mb-2 flex items-center gap-2"><span className="rounded-md bg-teal-100 px-2 py-1 text-[10px] font-black uppercase tracking-widest text-teal-800">Inventory</span><span className="text-xs text-slate-500">Database records</span></div>
           <h1 className="text-3xl font-bold tracking-tight text-slate-950">Equipment management</h1>
+          <p className="mt-2 text-sm text-slate-500">Add matching units in one batch; each unit gets its own ID and can be managed separately.</p>
         </div>
         <Button onClick={() => { setEditing(undefined); setIsFormOpen(true); }}><Icon name="plus" /> Add equipment</Button>
       </div>

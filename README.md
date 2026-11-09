@@ -1,6 +1,6 @@
 # EquipUSV Frontend
 
-The frontend reads equipment records from the EquipUSV backend. Equipment records use the backend database fields: UUID `id`, `name`, optional `description`, `category`, and `status`.
+The frontend reads equipment units from the EquipUSV backend. Each unit has its own UUID and status, plus a shared model name, category, description, product picture, and maximum borrow time.
 
 ## Run locally
 
@@ -15,7 +15,10 @@ The frontend reads equipment records from the EquipUSV backend. Equipment record
 
 - `GET /equipment` loads inventory records.
 - `POST /equipment` creates an equipment record.
+- `POST /equipment/batch` creates 1–100 separate equipment records from one model form submission; every unit receives its own UUID.
 - `PUT /equipment/{id}` edits an equipment record.
 - `DELETE /equipment/{id}` deletes an equipment record. The backend returns `409 Conflict` when a reservation still references the equipment.
+
+Maximum borrow time is stored per unit and validated from 1 to 14 days. Product pictures are resized in the browser and stored with the equipment records.
 
 The backend currently does not expose reservation or account endpoints, so the frontend does not display sample reservation data or provide booking actions.

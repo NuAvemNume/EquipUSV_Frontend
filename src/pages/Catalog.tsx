@@ -5,14 +5,14 @@ import EquipmentCatalog from "../components/catalog/EquipmentCatalog";
 import EquipmentDetailModal from "../components/catalog/EquipmentDetailModal";
 import EquipmentFilters, { allCategories, allStatuses } from "../components/catalog/EquipmentFilters";
 import { fetchEquipment } from "../data/equipmentApi";
-import type { Equipment } from "../data/equipment";
+import { groupEquipment, type EquipmentGroup, type Equipment } from "../data/equipment";
 
 export default function Catalog() {
   const [items, setItems] = useState<Equipment[]>([]);
   const [category, setCategory] = useState(allCategories);
   const [status, setStatus] = useState(allStatuses);
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState<Equipment | null>(null);
+  const [selected, setSelected] = useState<EquipmentGroup | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const navigate = useNavigate();
@@ -33,13 +33,14 @@ export default function Catalog() {
     void loadEquipment();
   }, [loadEquipment]);
 
+  const groups = useMemo(() => groupEquipment(items), [items]);
   const filtered = useMemo(
-    () => items.filter((item) =>
+    () => groups.filter((item) =>
       (category === allCategories || item.category === category) &&
-      (status === allStatuses || item.status === status) &&
+      (status === allStatuses || item.statuses.includes(status as Equipment["status"])) &&
       `${item.name} ${item.description ?? ""} ${item.category}`.toLowerCase().includes(query.toLowerCase()),
     ),
-    [category, items, query, status],
+    [category, groups, query, status],
   );
 
   function resetFilters() {
@@ -54,7 +55,7 @@ export default function Catalog() {
         <div>
           <p className="text-sm font-semibold text-teal-700">Equipment catalog</p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950">University inventory</h1>
-          <p className="mt-2 text-sm text-slate-500">Browse equipment records from the inventory database.</p>
+          <p className="mt-2 text-sm text-slate-500">Browse equipment models and see how many individual units are available.</p>
         </div>
         <Button variant="secondary" onClick={() => navigate("/reservations")}><Icon name="calendar" /> Reservations</Button>
       </div>
@@ -66,7 +67,7 @@ export default function Catalog() {
       ) : (
         <div className="grid gap-6 xl:grid-cols-[260px_1fr]">
           <EquipmentFilters category={category} status={status} query={query} onCategoryChange={setCategory} onStatusChange={setStatus} onQueryChange={setQuery} onReset={resetFilters} />
-          <EquipmentCatalog items={filtered} totalCount={items.length} onSelect={setSelected} />
+          <EquipmentCatalog items={filtered} totalCount={groups.length} onSelect={setSelected} />
         </div>
       )}
 

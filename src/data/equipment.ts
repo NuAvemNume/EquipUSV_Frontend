@@ -19,9 +19,61 @@ export interface Equipment {
   description: string | null;
   category: EquipmentCategory;
   status: EquipmentStatus;
+  maxBorrowDays: number;
+  imageData: string | null;
 }
 
 export type EquipmentInput = Omit<Equipment, "id">;
+
+export interface EquipmentBatchInput extends EquipmentInput {
+  quantity: number;
+}
+
+export interface EquipmentGroup {
+  key: string;
+  name: string;
+  description: string | null;
+  category: EquipmentCategory;
+  maxBorrowDays: number;
+  imageData: string | null;
+  availableCount: number;
+  totalCount: number;
+  statuses: EquipmentStatus[];
+  statusCounts: Partial<Record<EquipmentStatus, number>>;
+}
+
+export function groupEquipment(items: Equipment[]): EquipmentGroup[] {
+  const grouped = new Map<string, Equipment[]>();
+
+  for (const item of items) {
+    const key = JSON.stringify([
+      item.category,
+      item.name.trim().toLocaleLowerCase(),
+      item.maxBorrowDays,
+    ]);
+    const group = grouped.get(key) ?? [];
+    group.push(item);
+    grouped.set(key, group);
+  }
+
+  return Array.from(grouped, ([key, units]) => {
+    const first = units[0];
+    const statusCounts: Partial<Record<EquipmentStatus, number>> = {};
+    for (const unit of units) statusCounts[unit.status] = (statusCounts[unit.status] ?? 0) + 1;
+    return {
+      key,
+      name: first.name,
+      description: units.find((unit) => unit.description)?.description ?? null,
+      category: first.category,
+      maxBorrowDays: first.maxBorrowDays,
+      imageData: units.find((unit) => unit.imageData)?.imageData ?? null,
+      availableCount: units.filter((unit) => unit.status === "AVAILABLE").length,
+      totalCount: units.length,
+      statuses: Array.from(new Set(units.map((unit) => unit.status))),
+      statusCounts,
+    };
+  }).sort((first, second) => first.name.localeCompare(second.name));
+}
 
 export function formatEquipmentValue(value: string) {
   return value

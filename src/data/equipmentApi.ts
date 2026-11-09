@@ -1,4 +1,4 @@
-import type { Equipment, EquipmentInput } from "./equipment";
+import type { Equipment, EquipmentBatchInput, EquipmentInput } from "./equipment";
 
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8080/api").replace(/\/$/, "");
 
@@ -36,8 +36,8 @@ export function fetchEquipment() {
   return request<Equipment[]>("/equipment");
 }
 
-export function createEquipment(equipment: EquipmentInput) {
-  return request<Equipment>("/equipment", {
+export function createEquipmentBatch(equipment: EquipmentBatchInput) {
+  return request<Equipment[]>("/equipment/batch", {
     method: "POST",
     body: JSON.stringify(equipment),
   });

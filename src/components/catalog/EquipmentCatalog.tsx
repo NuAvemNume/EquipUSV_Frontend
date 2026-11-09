@@ -1,22 +1,22 @@
-import type { Equipment } from "../../data/equipment";
+import type { EquipmentGroup } from "../../data/equipment";
 import { Icon } from "../ui";
 import EquipmentCard from "./EquipmentCard";
 
 interface EquipmentCatalogProps {
-  items: Equipment[];
+  items: EquipmentGroup[];
   totalCount: number;
-  onSelect: (item: Equipment) => void;
+  onSelect: (item: EquipmentGroup) => void;
 }
 
 export default function EquipmentCatalog({ items, totalCount, onSelect }: EquipmentCatalogProps) {
   return (
     <section>
       <div className="mb-4 flex items-center justify-between">
-        <p className="text-sm font-semibold text-slate-600"><b className="text-slate-950">{items.length}</b> equipment records</p>
+        <p className="text-sm font-semibold text-slate-600"><b className="text-slate-950">{items.length}</b> equipment types</p>
       </div>
       {items.length ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) => <EquipmentCard key={item.id} item={item} onSelect={onSelect} />)}
+          {items.map((item) => <EquipmentCard key={item.key} item={item} onSelect={onSelect} />)}
         </div>
       ) : (
         <div className="grid min-h-96 place-items-center rounded-2xl border border-dashed border-slate-300 bg-white text-center">
