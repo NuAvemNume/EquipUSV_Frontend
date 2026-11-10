@@ -1,13 +1,14 @@
 import type { EquipmentGroup } from "../../data/equipment";
-import { equipmentStatuses, formatEquipmentValue } from "../../data/equipment";
+import { formatEquipmentValue } from "../../data/equipment";
 import { Button, Icon, ModalShell } from "../ui";
 
 interface EquipmentDetailModalProps {
   item: EquipmentGroup;
   onClose: () => void;
+  onBorrow: (item: EquipmentGroup) => void;
 }
 
-export default function EquipmentDetailModal({ item, onClose }: EquipmentDetailModalProps) {
+export default function EquipmentDetailModal({ item, onClose, onBorrow }: EquipmentDetailModalProps) {
   return (
     <ModalShell title={item.name} eyebrow={formatEquipmentValue(item.category)} onClose={onClose}>
       <div className="p-6">
@@ -18,15 +19,11 @@ export default function EquipmentDetailModal({ item, onClose }: EquipmentDetailM
           <p className="text-lg font-bold text-teal-900">{item.availableCount} available of {item.totalCount} units</p>
           <p className="mt-1 text-sm text-teal-800">Maximum borrow time: {item.maxBorrowDays} {item.maxBorrowDays === 1 ? "day" : "days"}</p>
         </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {equipmentStatuses.filter((status) => item.statusCounts[status]).map((status) => (
-            <span key={status} className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-              {formatEquipmentValue(status)}: {item.statusCounts[status]}
-            </span>
-          ))}
-        </div>
         <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-600">{item.description || "No description provided."}</p>
-        <div className="mt-6 flex justify-end"><Button variant="secondary" onClick={onClose}>Close</Button></div>
+        <div className="mt-6 flex justify-end gap-3">
+          <Button variant="secondary" onClick={onClose}>Close</Button>
+          <Button onClick={() => onBorrow(item)} disabled={item.availableCount === 0}>{item.availableCount ? "Borrow equipment" : "Currently unavailable"}</Button>
+        </div>
       </div>
     </ModalShell>
   );
