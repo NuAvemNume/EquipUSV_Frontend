@@ -1,131 +1,113 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, DashboardShell, Icon, Status } from "../components/ui";
 import { fetchEquipment } from "../data/equipmentApi";
-import { formatEquipmentValue } from "../data/equipment";
-import { readBorrowings, type BorrowingRecord } from "../data/borrowing";
+import { fetchMyReservationHistory, fetchMyReservations } from "../data/reservationApi";
+import type { Equipment } from "../data/equipment";
+import type { Reservation } from "../data/reservations";
 
-type ReservationView = "active" | "history";
-
-interface ReservationCardProps {
-  record: BorrowingRecord;
-  imageData: string | null;
+type View = "upcoming" | "history";
+function formatDate(value: string) {
+  return new Date(value).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
-
-interface ReservationListProps {
-  records: BorrowingRecord[];
-  images: Map<string, string | null>;
-  emptyMessage: string;
+function formatReservationPeriod(startDate: string, endDate: string) {
+  const firstDay = new Date(startDate);
+  const lastDay = new Date(endDate);
+  const fullDayRange = firstDay.getHours() === 0 && firstDay.getMinutes() === 0 && firstDay.getSeconds() === 0
+    && lastDay.getHours() === 0 && lastDay.getMinutes() === 0 && lastDay.getSeconds() === 0;
+  if (!fullDayRange) {
+    return new Date(startDate).toLocaleString() + " – " + new Date(endDate).toLocaleString();
+  }
+  lastDay.setDate(lastDay.getDate() - 1);
+  const firstLabel = formatDate(startDate);
+  const lastLabel = lastDay.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  return firstLabel === lastLabel ? firstLabel + " · Full day" : firstLabel + " – " + lastLabel + " · Full days";
 }
-
-function ReservationCard({ record, imageData }: ReservationCardProps) {
-  const dueAt = new Date(record.dueAt);
-  const active = record.returnedAt === null;
-  const overdue = active && dueAt.getTime() < Date.now();
-  const endDate = new Date(record.returnedAt ?? record.dueAt);
-  const status = record.returnedAt ? "Returned" : overdue ? "Overdue" : "Active";
-
-  return (
-    <article className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-200 hover:border-teal-200 hover:shadow-md">
-      <div className="grid grid-cols-[88px_minmax(0,1fr)] sm:grid-cols-[112px_minmax(0,1fr)]">
-        <div className="relative grid min-h-36 place-items-center overflow-hidden bg-linear-to-br from-slate-100 via-teal-50 to-cyan-100 text-slate-400">
-          {imageData ? (
-            <img src={imageData} alt="" className="absolute inset-0 size-full object-cover transition duration-500 group-hover:scale-105" />
-          ) : (
-            <Icon name="box" className="size-9 stroke-1" />
-          )}
-        </div>
-        <div className="flex min-w-0 flex-col justify-between gap-3 p-3 sm:p-4">
-          <div className="flex min-w-0 items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="truncate text-[10px] font-bold uppercase tracking-wider text-teal-700">{formatEquipmentValue(record.equipmentCategory)}</p>
-              <h3 className="mt-1 line-clamp-2 break-words text-base font-bold leading-snug tracking-tight text-slate-950">{record.equipmentName}</h3>
-            </div>
-            <Status value={status} />
-          </div>
-          <dl className="grid grid-cols-2 gap-2">
-            <div className="rounded-xl bg-slate-50 px-2.5 py-2.5">
-              <dt className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Start date</dt>
-              <dd className="mt-1 text-xs font-bold text-slate-900">{new Date(record.borrowedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</dd>
-            </div>
-            <div className={`rounded-xl px-2.5 py-2.5 ${overdue ? "bg-rose-50" : "bg-slate-50"}`}>
-              <dt className={`text-[10px] font-bold uppercase tracking-wider ${overdue ? "text-rose-700" : "text-slate-500"}`}>End date</dt>
-              <dd className="mt-1 text-xs font-bold text-slate-900">{endDate.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</dd>
-            </div>
-          </dl>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function ReservationList({ records, images, emptyMessage }: ReservationListProps) {
-  return records.length ? (
-    <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-      {records.map((record) => <ReservationCard key={record.id} record={record} imageData={images.get(record.equipmentId) ?? null} />)}
-    </div>
-  ) : (
-    <div className="grid min-h-64 place-items-center rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
-      <div className="max-w-md">
-        <Icon name="calendar" className="mx-auto size-10 text-slate-300" />
-        <p className="mt-4 text-sm text-slate-500">{emptyMessage}</p>
-      </div>
-    </div>
-  );
+function isOverdue(reservation: Reservation, now: number) {
+  return reservation.status === "CONFIRMED" && new Date(reservation.endDate).getTime() <= now;
 }
 
 export default function Reservations() {
+  const [view, setView] = useState<View>("upcoming");
+  const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [history, setHistory] = useState<Reservation[]>([]);
+  const [equipment, setEquipment] = useState<Equipment[]>([]);
+  const [now, setNow] = useState(Date.now());
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const navigate = useNavigate();
-  const [records, setRecords] = useState<BorrowingRecord[]>(readBorrowings);
-  const [images, setImages] = useState<Map<string, string | null>>(() => new Map());
-  const [view, setView] = useState<ReservationView>("active");
-  const activeRecords = records.filter((record) => record.returnedAt === null);
-  const historyRecords = records.filter((record) => record.returnedAt !== null);
-  const displayedRecords = view === "active" ? activeRecords : historyRecords;
 
-  useEffect(() => {
-    let cancelled = false;
-    void fetchEquipment().then((equipment) => {
-      if (!cancelled) setImages(new Map(equipment.map((item) => [item.id, item.imageData] as const)));
-    }).catch(() => {
-      // Reservation records remain usable if equipment images cannot be loaded.
-    });
-    return () => { cancelled = true; };
+  const loadReservations = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const [myReservations, myHistory, equipmentItems] = await Promise.all([
+        fetchMyReservations(), fetchMyReservationHistory(), fetchEquipment(),
+      ]);
+      setReservations(myReservations);
+      setHistory(myHistory);
+      setEquipment(equipmentItems);
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "Could not load your reservations.");
+    } finally { setLoading(false); }
   }, []);
 
-  const tabs: { id: ReservationView; label: string; count: number }[] = [
-    { id: "active", label: "Active & upcoming", count: activeRecords.length },
-    { id: "history", label: "History", count: historyRecords.length },
-  ];
+  useEffect(() => { void loadReservations(); }, [loadReservations]);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const equipmentById = useMemo(() => new Map(equipment.map((item) => [item.id, item] as const)), [equipment]);
+  const activeReservations = useMemo(() => reservations
+    .filter((item) => item.status === "CONFIRMED" && new Date(item.startDate).getTime() <= now)
+    .sort((first, second) => new Date(first.startDate).getTime() - new Date(second.startDate).getTime()), [now, reservations]);
+  const upcomingReservations = useMemo(() => reservations
+    .filter((item) => item.status === "CONFIRMED" && new Date(item.startDate).getTime() > now)
+    .sort((first, second) => new Date(first.startDate).getTime() - new Date(second.startDate).getTime()), [now, reservations]);
+
+  function renderReservationCards(items: Reservation[]) {
+    return <div className="grid gap-4">
+      {items.map((reservation) => {
+        const item = equipmentById.get(reservation.equipmentId);
+        return <article key={reservation.id} className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center">
+          <div className="grid size-14 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-800">{item?.imageData ? <img src={item.imageData} alt="" className="size-14 rounded-xl object-cover" /> : <Icon name="box" className="size-7" />}</div>
+          <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-3"><h2 className="font-bold text-slate-950">{item?.name ?? "Equipment unit"}</h2><Status value={isOverdue(reservation, now) ? "OVERDUE" : reservation.status} /></div><p className="mt-2 text-sm text-slate-600">{formatReservationPeriod(reservation.startDate, reservation.endDate)}</p><p className="mt-1 truncate font-mono text-xs text-slate-400">Reservation {reservation.id}</p></div>
+          <p className="text-xs font-semibold text-slate-500">{item ? "Return to the responsible staff member" : "Equipment record unavailable"}</p>
+        </article>;
+      })}
+    </div>;
+  }
 
   return (
     <DashboardShell>
-      <div className="mb-8">
-        <p className="text-sm font-semibold text-teal-700">Reservations</p>
-        <h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950">Reservation records</h1>
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div><p className="text-sm font-semibold text-teal-700">My account</p><h1 className="mt-1 text-3xl font-bold tracking-tight text-slate-950">Reservations</h1><p className="mt-2 text-sm text-slate-500">See upcoming equipment bookings and items you have returned.</p></div>
+        <Button variant="secondary" onClick={() => navigate("/catalog")}><Icon name="grid" /> Browse equipment</Button>
       </div>
-      <p className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">Reservation records are currently saved in this browser. They will move to the backend when reservation services are available.</p>
-
-      <div role="group" aria-label="Reservation categories" className="mb-6 inline-flex max-w-full rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
-        {tabs.map((tab) => (
-          <button key={tab.id} type="button" aria-pressed={view === tab.id} onClick={() => setView(tab.id)} className={`flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition ${view === tab.id ? "bg-teal-700 text-white shadow-sm" : "text-slate-600 hover:bg-slate-50"}`}>
-            {tab.label}<span className={`rounded-full px-2 py-0.5 text-xs ${view === tab.id ? "bg-white/20 text-white" : "bg-slate-100 text-slate-600"}`}>{tab.count}</span>
-          </button>
-        ))}
+      <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">Reservations are confirmed in the app. Email notifications are not currently provided by the backend.</div>
+      <div className="mb-5 flex gap-2" role="tablist" aria-label="Reservation views">
+        <button role="tab" aria-selected={view === "upcoming"} onClick={() => setView("upcoming")} className={"rounded-xl px-4 py-2 text-sm font-bold " + (view === "upcoming" ? "bg-slate-950 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200")}>Active ({reservations.filter((item) => item.status === "CONFIRMED").length})</button>
+        <button role="tab" aria-selected={view === "history"} onClick={() => setView("history")} className={"rounded-xl px-4 py-2 text-sm font-bold " + (view === "history" ? "bg-slate-950 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200")}>History ({history.length})</button>
       </div>
-
-      <section aria-label={tabs.find((tab) => tab.id === view)?.label} aria-live="polite">
-        <ReservationList records={displayedRecords} images={images} emptyMessage={view === "active" ? "No active or upcoming reservations." : "Returned reservations will appear here."} />
-      </section>
-
-      {!records.length && (
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-teal-50 p-5">
-          <div className="flex items-center gap-3 text-teal-900">
-            <Icon name="calendar" className="size-6 shrink-0" />
-            <p className="text-sm">Browse the catalog to find available equipment to borrow.</p>
-          </div>
-          <Button onClick={() => navigate("/catalog")}>Browse equipment</Button>
+      {loading ? (
+        <div className="grid min-h-64 place-items-center rounded-2xl border border-slate-200 bg-white text-sm text-slate-500">Loading reservations…</div>
+      ) : error ? (
+        <div className="flex min-h-48 flex-col items-center justify-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-sm text-rose-800" role="alert"><span>{error}</span><Button variant="secondary" onClick={() => void loadReservations()}>Retry</Button></div>
+      ) : view === "upcoming" ? (
+        <div className="space-y-8">
+          <section>
+            <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold text-slate-950">Active</h2><span className="text-sm font-semibold text-slate-500">{activeReservations.length}</span></div>
+            {activeReservations.length ? renderReservationCards(activeReservations) : <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">No equipment is currently active.</p>}
+          </section>
+          <section>
+            <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold text-slate-950">Upcoming</h2><span className="text-sm font-semibold text-slate-500">{upcomingReservations.length}</span></div>
+            {upcomingReservations.length ? renderReservationCards(upcomingReservations) : <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-500">No upcoming reservations.</p>}
+          </section>
         </div>
+      ) : history.length ? renderReservationCards(history) : (
+        <section className="grid min-h-72 place-items-center rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center">
+          <div className="max-w-md"><Icon name="calendar" className="mx-auto size-10 text-slate-300" /><h2 className="mt-4 font-bold text-slate-900">No reservation history yet</h2><p className="mt-2 text-sm leading-6 text-slate-500">Completed and cancelled reservations will appear here.</p><Button className="mt-5" onClick={() => navigate("/catalog")}>Browse equipment</Button></div>
+        </section>
       )}
     </DashboardShell>
   );

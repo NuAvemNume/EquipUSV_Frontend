@@ -1,24 +1,27 @@
 # EquipUSV Frontend
 
-The frontend reads equipment units from the EquipUSV backend. Each unit has its own UUID and status, plus a shared model name, category, description, product picture, and maximum borrow time.
+React and TypeScript frontend for the EquipUSV equipment lending system.
 
 ## Run locally
 
-1. Start PostgreSQL and the backend in `EquipUSV_Backend` with `./mvnw spring-boot:run` (Windows: `mvnw.cmd spring-boot:run`).
-2. Install frontend packages with `npm install`.
-3. Copy `.env.example` to `.env.local` if the backend API is not at its default URL.
-4. Start Vite with `npm run dev`.
+1. Start PostgreSQL and the backend in EquipUSV_Backend with ./mvnw spring-boot:run (Windows: mvnw.cmd spring-boot:run).
+2. Install frontend packages with npm install.
+3. Copy .env.example to .env.local if the backend API is not at its default URL.
+4. Start Vite with npm run dev.
 
-`VITE_API_BASE_URL` defaults to `http://localhost:8080/api`. The backend's `app.cors.allowed-origins` setting must include the frontend origin when it differs from the local Vite defaults.
+VITE_API_BASE_URL defaults to http://localhost:8080/api. The backend app.cors.allowed-origins setting must include the frontend origin when it differs from the local Vite defaults.
 
-## Equipment API
+## Connected features
 
-- `GET /equipment` loads inventory records.
-- `POST /equipment` creates an equipment record.
-- `POST /equipment/batch` creates 1–100 separate equipment records from one model form submission; every unit receives its own UUID.
-- `PUT /equipment/{id}` edits an equipment record.
-- `DELETE /equipment/{id}` deletes an equipment record. The backend returns `409 Conflict` when a reservation still references the equipment.
+- Register and sign in through /auth/register and /auth/login. The frontend stores the returned JWT and sends it with protected API requests. New accounts receive the USER role; administration routes require an ADMIN token.
+- Browse, search and filter equipment, including unit counts, categories, status, and each model's maximum borrow duration.
+- Reserve an available unit for a date range starting today or later. Each selected calendar day is reserved in full, up to the equipment-specific maximum of 1–14 days; the backend checks availability for the whole range and confirms successful reservations immediately.
+- View active reservations and completed/cancelled history.
+- Administer equipment stock and review reservations in “To be borrowed”, “Overdue” and history views; admins can mark an item returned or cancel its reservation.
+- Keep overdue equipment unavailable until an admin marks it returned. A confirmed reservation becomes overdue after its last reserved calendar day ends.
 
-Maximum borrow time is stored per unit and validated from 1 to 14 days. Product pictures are resized in the browser and stored with the equipment records.
+## Backend limitations reflected in the UI
 
-The backend currently does not expose reservation or account endpoints. The frontend borrowing flow stores active reservations and signed responsibility acknowledgements in browser local storage so the flow can be used before those backend services are developed. This local data is limited to the current browser and is not shared with other users or devices. Reservation persistence, availability updates, and account identity should move to backend services when they are available.
+- The backend does not send reservation confirmation emails. The UI states this when a reservation is confirmed.
+- Admin reservation responses include the borrower's user ID and equipment ID, but not a name or email. Past late-return counts are not stored; the admin screen shows current overdue reservations.
+- Registration accepts USV and USM institution email suffixes in the frontend. The backend currently validates email format but does not enforce institution domains.

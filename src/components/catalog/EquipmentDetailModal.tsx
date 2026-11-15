@@ -4,26 +4,22 @@ import { Button, Icon, ModalShell } from "../ui";
 
 interface EquipmentDetailModalProps {
   item: EquipmentGroup;
+  availableCount: number;
+  bookableCount: number;
+  onReserve: () => void;
   onClose: () => void;
-  onBorrow: (item: EquipmentGroup) => void;
 }
 
-export default function EquipmentDetailModal({ item, onClose, onBorrow }: EquipmentDetailModalProps) {
+export default function EquipmentDetailModal({ item, availableCount, bookableCount, onReserve, onClose }: EquipmentDetailModalProps) {
   return (
     <ModalShell title={item.name} eyebrow={formatEquipmentValue(item.category)} onClose={onClose}>
       <div className="p-6">
         <div className="grid aspect-video place-items-center overflow-hidden rounded-2xl bg-linear-to-br from-slate-100 to-teal-50 text-slate-400">
           {item.imageData ? <img src={item.imageData} alt={item.name} className="size-full object-cover" /> : <Icon name="box" className="size-16 stroke-1" />}
         </div>
-        <div className="mt-5 rounded-xl bg-teal-50 p-4">
-          <p className="text-lg font-bold text-teal-900">{item.availableCount} available of {item.totalCount} units</p>
-          <p className="mt-1 text-sm text-teal-800">Maximum borrow time: {item.maxBorrowDays} {item.maxBorrowDays === 1 ? "day" : "days"}</p>
-        </div>
+        <div className="mt-5 rounded-xl bg-teal-50 p-4"><p className="text-lg font-bold text-teal-900">{availableCount} available today of {item.totalCount} units</p><p className="mt-1 text-sm text-teal-800">Reserve full days, up to {item.maxBorrowDays} {item.maxBorrowDays === 1 ? "day" : "days"}.</p></div>
         <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-600">{item.description || "No description provided."}</p>
-        <div className="mt-6 flex justify-end gap-3">
-          <Button variant="secondary" onClick={onClose}>Close</Button>
-          <Button onClick={() => onBorrow(item)} disabled={item.availableCount === 0}>{item.availableCount ? "Borrow equipment" : "Currently unavailable"}</Button>
-        </div>
+        <div className="mt-6 flex justify-end gap-3"><Button variant="secondary" onClick={onClose}>Close</Button><Button disabled={!bookableCount} onClick={onReserve}>Choose dates</Button></div>
       </div>
     </ModalShell>
   );
