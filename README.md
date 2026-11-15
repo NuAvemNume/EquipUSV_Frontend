@@ -21,4 +21,4 @@ The frontend reads equipment units from the EquipUSV backend. Each unit has its 
 
 Maximum borrow time is stored per unit and validated from 1 to 14 days. Product pictures are resized in the browser and stored with the equipment records.
 
-The backend currently does not expose reservation or account endpoints, so the frontend does not display sample reservation data or provide booking actions.
+The backend currently does not expose reservation or account endpoints. The frontend borrowing flow stores active reservations and signed responsibility acknowledgements in browser local storage so the flow can be used before those backend services are developed. This local data is limited to the current browser and is not shared with other users or devices. Reservation persistence, availability updates, and account identity should move to backend services when they are available.

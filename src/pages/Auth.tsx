@@ -13,7 +13,7 @@ export default function Auth() {
           <h1 className="text-5xl font-semibold leading-[1.08] tracking-tight">Equipment records, connected to your database.</h1>
           <p className="mt-6 max-w-lg text-lg leading-8 text-slate-300">Browse equipment stored in the inventory and manage equipment records through the backend.</p>
         </div>
-        <p className="text-xs text-slate-400">Account sign-in and reservations are not provided by the current backend.</p>
+        <p className="text-xs text-slate-400">Account sign-in and shared reservation storage are not connected yet. Local borrowing records stay in this browser.</p>
       </section>
       <section className="flex items-center justify-center p-6 sm:p-12">
         <div className="w-full max-w-md">
