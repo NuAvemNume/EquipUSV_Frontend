@@ -1,73 +1,86 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Equipment, EquipmentGroup } from "../../data/equipment";
-import { createReservation } from "../../data/reservationApi";
+import { createReservation, fetchAvailableEquipmentIds } from "../../data/reservationApi";
 import { Button, ModalShell } from "../ui";
 
 interface ReservationBookingModalProps {
   item: EquipmentGroup;
-  availableUnits: Equipment[];
+  units: Equipment[];
   onClose: () => void;
   onCreated: () => void;
 }
 
-function toDateTimeLocal(value: Date) {
-  const year = value.getFullYear();
-  const month = String(value.getMonth() + 1).padStart(2, "0");
-  const day = String(value.getDate()).padStart(2, "0");
-  const hour = String(value.getHours()).padStart(2, "0");
-  const minute = String(value.getMinutes()).padStart(2, "0");
-  return year + "-" + month + "-" + day + "T" + hour + ":" + minute;
+function localDateString(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return year + "-" + month + "-" + day;
 }
 
-function initialTimes() {
-  const start = new Date();
-  start.setMinutes(0, 0, 0);
-  start.setHours(start.getHours() + 1);
-  const end = new Date(start);
-  end.setHours(end.getHours() + 4);
-  return { start: toDateTimeLocal(start), end: toDateTimeLocal(end) };
+function addDays(value: string, days: number) {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 }
 
-function toApiDateTime(value: string) { return value.length === 16 ? value + ":00" : value; }
+function inclusiveDayCount(startDate: string, endDate: string) {
+  return (Date.parse(endDate + "T00:00:00Z") - Date.parse(startDate + "T00:00:00Z")) / 86400000 + 1;
+}
 
-export default function ReservationBookingModal({ item, availableUnits, onClose, onCreated }: ReservationBookingModalProps) {
-  const [times] = useState(initialTimes);
-  const [startDate, setStartDate] = useState(times.start);
-  const [endDate, setEndDate] = useState(times.end);
+export default function ReservationBookingModal({ item, units, onClose, onCreated }: ReservationBookingModalProps) {
+  const [startDate, setStartDate] = useState(localDateString);
+  const [endDate, setEndDate] = useState(localDateString);
+  const [availableUnitIds, setAvailableUnitIds] = useState<string[]>([]);
+  const [availabilityLoading, setAvailabilityLoading] = useState(true);
+  const [availabilityError, setAvailabilityError] = useState("");
+  const [availabilityAttempt, setAvailabilityAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const availableUnits = useMemo(
+    () => units.filter((unit) => availableUnitIds.includes(unit.id)),
+    [availableUnitIds, units],
+  );
+
+  useEffect(() => {
+    let active = true;
+    setAvailabilityLoading(true);
+    setAvailabilityError("");
+    fetchAvailableEquipmentIds(startDate, endDate)
+      .then((ids) => { if (active) setAvailableUnitIds(ids); })
+      .catch((loadError: unknown) => {
+        if (active) {
+          setAvailableUnitIds([]);
+          setAvailabilityError(loadError instanceof Error ? loadError.message : "Could not check availability.");
+        }
+      })
+      .finally(() => { if (active) setAvailabilityLoading(false); });
+    return () => { active = false; };
+  }, [availabilityAttempt, endDate, startDate]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    const durationMinutes = (end.getTime() - start.getTime()) / 60000;
-    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-      setError("Choose a valid start and end time.");
+    const durationDays = inclusiveDayCount(startDate, endDate);
+    if (!Number.isInteger(durationDays) || durationDays < 1) {
+      setError("Choose a valid start and end date.");
       return;
     }
-    if (start.getTime() < Date.now() - 120000) {
-      setError("The reservation cannot start in the past.");
-      return;
-    }
-    if (durationMinutes < 120) {
-      setError("A reservation must last at least 2 hours.");
-      return;
-    }
-    if (durationMinutes > item.maxBorrowDays * 24 * 60) {
-      setError("This equipment can be reserved for up to " + item.maxBorrowDays + " days.");
+    if (durationDays > item.maxBorrowDays) {
+      setError("This equipment can be reserved for up to " + item.maxBorrowDays + " full days.");
       return;
     }
     const unit = availableUnits[0];
     if (!unit) {
-      setError("There are no available units to reserve right now.");
+      setError("There are no units available for the complete selected date range.");
       return;
     }
 
     setSaving(true);
     try {
-      await createReservation({ equipmentId: unit.id, startDate: toApiDateTime(startDate), endDate: toApiDateTime(endDate) });
+      await createReservation({
+        equipmentId: unit.id,
+        startDate: startDate + "T00:00:00",
+        endDate: addDays(endDate, 1) + "T00:00:00",
+      });
       onCreated();
     } catch (bookingError) {
       setError(bookingError instanceof Error ? bookingError.message : "Could not create this reservation.");
@@ -76,29 +89,35 @@ export default function ReservationBookingModal({ item, availableUnits, onClose,
     }
   }
 
-  const minDateTime = toDateTimeLocal(new Date());
-  const maxDateTime = startDate
-    ? toDateTimeLocal(new Date(new Date(startDate).getTime() + item.maxBorrowDays * 24 * 60 * 60 * 1000))
-    : undefined;
+  const maxEndDate = addDays(startDate, item.maxBorrowDays - 1);
+  const formattedStartDate = new Date(startDate + "T00:00:00").toLocaleDateString();
+  const formattedEndDate = new Date(endDate + "T00:00:00").toLocaleDateString();
 
   return (
     <ModalShell title={"Reserve " + item.name} eyebrow="Free equipment booking" onClose={() => { if (!saving) onClose(); }}>
       <form onSubmit={(event) => void handleSubmit(event)} className="grid gap-4 p-6">
         <div className="rounded-xl bg-teal-50 p-4 text-sm leading-6 text-teal-900">
-          <p className="font-bold">{availableUnits.length} unit{availableUnits.length === 1 ? "" : "s"} available now</p>
+          <p className="font-bold">{availabilityLoading ? "Checking availability…" : availableUnits.length + " unit" + (availableUnits.length === 1 ? "" : "s") + " available for these dates"}</p>
           <p className="mt-1">Borrowing is free. Return equipment to the responsible staff member for inspection.</p>
-          <p className="mt-1 text-teal-800">Maximum duration: {item.maxBorrowDays} days. The server checks date conflicts when you submit.</p>
+          <p className="mt-1 text-teal-800">Reservations cover every selected day in full, up to {item.maxBorrowDays} days.</p>
         </div>
-        <label className="block text-sm font-semibold text-slate-700">Start date and time
-          <input type="datetime-local" required min={minDateTime} value={startDate} onChange={(event) => setStartDate(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm font-normal focus:border-teal-600" />
+        <label className="block text-sm font-semibold text-slate-700">First day
+          <input type="date" required min={localDateString()} value={startDate} onChange={(event) => {
+            const nextStart = event.target.value;
+            const nextMaxEnd = addDays(nextStart, item.maxBorrowDays - 1);
+            setStartDate(nextStart);
+            setEndDate((current) => current < nextStart ? nextStart : current > nextMaxEnd ? nextMaxEnd : current);
+          }} className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm font-normal focus:border-teal-600" />
         </label>
-        <label className="block text-sm font-semibold text-slate-700">End date and time
-          <input type="datetime-local" required min={startDate || minDateTime} max={maxDateTime} value={endDate} onChange={(event) => setEndDate(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm font-normal focus:border-teal-600" />
+        <label className="block text-sm font-semibold text-slate-700">Last day
+          <input type="date" required min={startDate} max={maxEndDate} value={endDate} onChange={(event) => setEndDate(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm font-normal focus:border-teal-600" />
         </label>
+        <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">Reserved: {formattedStartDate}{endDate !== startDate ? " – " + formattedEndDate : ""}, all day.</p>
+        {availabilityError && <div className="flex items-center justify-between gap-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800" role="alert"><span>{availabilityError}</span><Button type="button" variant="secondary" onClick={() => setAvailabilityAttempt((attempt) => attempt + 1)}>Retry</Button></div>}
         {error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800" role="alert">{error}</p>}
         <div className="flex justify-end gap-3">
           <Button type="button" variant="secondary" disabled={saving} onClick={onClose}>Cancel</Button>
-          <Button type="submit" disabled={saving || !availableUnits.length}>{saving ? "Submitting…" : "Confirm reservation"}</Button>
+          <Button type="submit" disabled={saving || availabilityLoading || !!availabilityError || !availableUnits.length}>{saving ? "Submitting…" : "Confirm reservation"}</Button>
         </div>
       </form>
     </ModalShell>

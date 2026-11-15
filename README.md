@@ -15,10 +15,10 @@ VITE_API_BASE_URL defaults to http://localhost:8080/api. The backend app.cors.al
 
 - Register and sign in through /auth/register and /auth/login. The frontend stores the returned JWT and sends it with protected API requests. New accounts receive the USER role; administration routes require an ADMIN token.
 - Browse, search and filter equipment, including unit counts, categories, status, and each model's maximum borrow duration.
-- Reserve an available unit for 2 hours through its equipment-specific maximum of 1–14 days. The backend checks overlapping bookings and confirms successful reservations immediately.
+- Reserve an available unit for a date range starting today or later. Each selected calendar day is reserved in full, up to the equipment-specific maximum of 1–14 days; the backend checks availability for the whole range and confirms successful reservations immediately.
 - View active reservations and completed/cancelled history.
-- Administer equipment stock and review all reservations; admins can mark a confirmed reservation returned or cancelled.
-- Flag confirmed reservations whose end time has passed.
+- Administer equipment stock and review reservations in “To be borrowed”, “Overdue” and history views; admins can mark an item returned or cancel its reservation.
+- Keep overdue equipment unavailable until an admin marks it returned. A confirmed reservation becomes overdue after its last reserved calendar day ends.
 
 ## Backend limitations reflected in the UI
 

@@ -42,7 +42,7 @@ export interface EquipmentGroup {
   statusCounts: Partial<Record<EquipmentStatus, number>>;
 }
 
-export function groupEquipment(items: Equipment[]): EquipmentGroup[] {
+export function groupEquipment(items: Equipment[], availableEquipmentIds?: ReadonlySet<string>): EquipmentGroup[] {
   const grouped = new Map<string, Equipment[]>();
 
   for (const item of items) {
@@ -67,7 +67,9 @@ export function groupEquipment(items: Equipment[]): EquipmentGroup[] {
       category: first.category,
       maxBorrowDays: first.maxBorrowDays,
       imageData: units.find((unit) => unit.imageData)?.imageData ?? null,
-      availableCount: units.filter((unit) => unit.status === "AVAILABLE").length,
+      availableCount: units.filter((unit) =>
+        availableEquipmentIds ? availableEquipmentIds.has(unit.id) : unit.status === "AVAILABLE",
+      ).length,
       totalCount: units.length,
       statuses: Array.from(new Set(units.map((unit) => unit.status))),
       statusCounts,
