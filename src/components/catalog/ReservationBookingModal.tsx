@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Equipment, EquipmentGroup } from "../../data/equipment";
 import { createReservation, fetchAvailableEquipmentIds } from "../../data/reservationApi";
-import { Button, ModalShell } from "../ui";
+import { Button, Icon, ModalShell } from "../ui";
 
 interface ReservationBookingModalProps {
   item: EquipmentGroup;
@@ -90,8 +90,9 @@ export default function ReservationBookingModal({ item, units, onClose, onCreate
   }
 
   const maxEndDate = addDays(startDate, item.maxBorrowDays - 1);
-  const formattedStartDate = new Date(startDate + "T00:00:00").toLocaleDateString();
-  const formattedEndDate = new Date(endDate + "T00:00:00").toLocaleDateString();
+  const formattedStartDate = new Date(startDate + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  const formattedEndDate = new Date(endDate + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  const durationDays = inclusiveDayCount(startDate, endDate);
 
   return (
     <ModalShell title={"Reserve " + item.name} eyebrow="Free equipment booking" onClose={() => { if (!saving) onClose(); }}>
@@ -101,18 +102,41 @@ export default function ReservationBookingModal({ item, units, onClose, onCreate
           <p className="mt-1">Borrowing is free. Return equipment to the responsible staff member for inspection.</p>
           <p className="mt-1 text-teal-800">Reservations cover every selected day in full, up to {item.maxBorrowDays} days.</p>
         </div>
-        <label className="block text-sm font-semibold text-slate-700">First day
-          <input type="date" required min={localDateString()} value={startDate} onChange={(event) => {
-            const nextStart = event.target.value;
-            const nextMaxEnd = addDays(nextStart, item.maxBorrowDays - 1);
-            setStartDate(nextStart);
-            setEndDate((current) => current < nextStart ? nextStart : current > nextMaxEnd ? nextMaxEnd : current);
-          }} className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm font-normal focus:border-teal-600" />
-        </label>
-        <label className="block text-sm font-semibold text-slate-700">Last day
-          <input type="date" required min={startDate} max={maxEndDate} value={endDate} onChange={(event) => setEndDate(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3 text-sm font-normal focus:border-teal-600" />
-        </label>
-        <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">Reserved: {formattedStartDate}{endDate !== startDate ? " – " + formattedEndDate : ""}, all day.</p>
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-sm">
+          <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
+            <div>
+              <p className="text-sm font-bold text-slate-900">Choose your dates</p>
+              <p className="mt-0.5 text-xs text-slate-500">Select the full period you need</p>
+            </div>
+            <div className="flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800">
+              <Icon name="calendar" className="size-3.5" />
+              {durationDays} {durationDays === 1 ? "day" : "days"}
+            </div>
+          </div>
+          <div className="grid gap-3 p-3 sm:grid-cols-2">
+            <label className="group rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition focus-within:border-teal-500 focus-within:ring-4 focus-within:ring-teal-500/10">
+              <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <Icon name="arrow" className="size-3.5 text-teal-600" /> Start date
+              </span>
+              <input type="date" required min={localDateString()} value={startDate} onChange={(event) => {
+                const nextStart = event.target.value;
+                const nextMaxEnd = addDays(nextStart, item.maxBorrowDays - 1);
+                setStartDate(nextStart);
+                setEndDate((current) => current < nextStart ? nextStart : current > nextMaxEnd ? nextMaxEnd : current);
+              }} className="mt-2 w-full cursor-pointer border-0 bg-transparent p-0 text-base font-bold text-slate-900 focus:ring-0" />
+            </label>
+            <label className="group rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition focus-within:border-teal-500 focus-within:ring-4 focus-within:ring-teal-500/10">
+              <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                <Icon name="arrow" className="size-3.5 rotate-180 text-teal-600" /> End date
+              </span>
+              <input type="date" required min={startDate} max={maxEndDate} value={endDate} onChange={(event) => setEndDate(event.target.value)} className="mt-2 w-full cursor-pointer border-0 bg-transparent p-0 text-base font-bold text-slate-900 focus:ring-0" />
+            </label>
+          </div>
+          <div className="flex items-center gap-2 border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
+            <Icon name="check" className="size-4 text-teal-600" />
+            Reserved {formattedStartDate}{endDate !== startDate ? " – " + formattedEndDate : ""}, all day
+          </div>
+        </div>
         {availabilityError && <div className="flex items-center justify-between gap-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800" role="alert"><span>{availabilityError}</span><Button type="button" variant="secondary" onClick={() => setAvailabilityAttempt((attempt) => attempt + 1)}>Retry</Button></div>}
         {error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800" role="alert">{error}</p>}
         <div className="flex justify-end gap-3">
