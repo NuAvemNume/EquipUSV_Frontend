@@ -38,7 +38,7 @@ export default function EquipmentManagementTable({ items, availableEquipmentIds,
         <Button variant="secondary" onClick={exportCsv}>Export CSV</Button>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[1100px] text-left text-sm">
+        <table className="w-full min-w-270 text-left text-sm">
           <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500"><tr><th className="p-4">Equipment unit</th><th className="p-4">ID</th><th className="p-4">Category</th><th className="p-4">Status</th><th className="p-4">Max borrow</th><th className="p-4">Description</th><th className="p-4 text-right">Actions</th></tr></thead>
           <tbody className="divide-y divide-slate-100">
             {filteredItems.map((item) => <tr key={item.id} className="hover:bg-slate-50/80">
