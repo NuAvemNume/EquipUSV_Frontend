@@ -2,17 +2,20 @@ import { useCallback, useEffect, useState } from "react";
 import { Button, DashboardShell, Icon } from "../components/ui";
 import { useToast } from "../components/ToastContext";
 import AddEquipmentModal from "../components/admin/AddEquipmentModal";
+import AdminReservationsTable from "../components/admin/AdminReservationsTable";
 import EquipmentManagementTable from "../components/admin/EquipmentManagementTable";
 import ConfirmationModal from "../components/design-system/ConfirmationModal";
 import { createEquipmentBatch, deleteEquipment, fetchEquipment, updateEquipment } from "../data/equipmentApi";
 import type { Equipment, EquipmentInput } from "../data/equipment";
 
+type AdminView = "inventory" | "reservations";
 function Metric({ label, value }: { label: string; value: number }) {
   return <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><p className="text-sm font-semibold text-slate-500">{label}</p><p className="mt-2 text-3xl font-bold tracking-tight text-slate-950">{value}</p></div>;
 }
 
 export default function Administration() {
   const [items, setItems] = useState<Equipment[]>([]);
+  const [view, setView] = useState<AdminView>("inventory");
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editing, setEditing] = useState<Equipment | undefined>();
   const [deleting, setDeleting] = useState<Equipment | null>(null);
@@ -25,18 +28,11 @@ export default function Administration() {
   const loadEquipment = useCallback(async () => {
     setLoading(true);
     setError("");
-    try {
-      setItems(await fetchEquipment());
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Could not load equipment.");
-    } finally {
-      setLoading(false);
-    }
+    try { setItems(await fetchEquipment()); }
+    catch (loadError) { setError(loadError instanceof Error ? loadError.message : "Could not load equipment."); }
+    finally { setLoading(false); }
   }, []);
-
-  useEffect(() => {
-    void loadEquipment();
-  }, [loadEquipment]);
+  useEffect(() => { void loadEquipment(); }, [loadEquipment]);
 
   async function saveEquipment(input: EquipmentInput, quantity: number) {
     if (editing) {
@@ -46,7 +42,7 @@ export default function Administration() {
     } else {
       const created = await createEquipmentBatch({ ...input, quantity });
       setItems((current) => [...created, ...current]);
-      notify(`${created.length} equipment ${created.length === 1 ? "unit" : "units"} added.`);
+      notify(created.length + " equipment " + (created.length === 1 ? "unit" : "units") + " added.");
     }
     setIsFormOpen(false);
     setEditing(undefined);
@@ -63,42 +59,28 @@ export default function Administration() {
       notify("Equipment deleted.");
     } catch (deleteFailure) {
       setDeleteError(deleteFailure instanceof Error ? deleteFailure.message : "Could not delete this equipment record.");
-    } finally {
-      setSavingDelete(false);
-    }
+    } finally { setSavingDelete(false); }
   }
 
   return (
     <DashboardShell admin>
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="mb-2 flex items-center gap-2"><span className="rounded-md bg-teal-100 px-2 py-1 text-[10px] font-black uppercase tracking-widest text-teal-800">Inventory</span><span className="text-xs text-slate-500">Database records</span></div>
-          <h1 className="text-3xl font-bold tracking-tight text-slate-950">Equipment management</h1>
-          <p className="mt-2 text-sm text-slate-500">Add matching units in one batch; each unit gets its own ID and can be managed separately.</p>
-        </div>
-        <Button onClick={() => { setEditing(undefined); setIsFormOpen(true); }}><Icon name="plus" /> Add equipment</Button>
+        <div><div className="mb-2 flex items-center gap-2"><span className="rounded-md bg-teal-100 px-2 py-1 text-[10px] font-black uppercase tracking-widest text-teal-800">Admin</span><span className="text-xs text-slate-500">Inventory and returns</span></div><h1 className="text-3xl font-bold tracking-tight text-slate-950">Equipment management</h1><p className="mt-2 text-sm text-slate-500">Track stock, add equipment and review reservations as items are returned.</p></div>
+        {view === "inventory" && <Button onClick={() => { setEditing(undefined); setIsFormOpen(true); }}><Icon name="plus" /> Add equipment</Button>}
       </div>
-
-      {error ? (
+      <div className="mb-5 flex gap-2" role="tablist" aria-label="Admin sections">
+        <button role="tab" aria-selected={view === "inventory"} onClick={() => setView("inventory")} className={"rounded-xl px-4 py-2 text-sm font-bold " + (view === "inventory" ? "bg-slate-950 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200")}>Equipment inventory</button>
+        <button role="tab" aria-selected={view === "reservations"} onClick={() => setView("reservations")} className={"rounded-xl px-4 py-2 text-sm font-bold " + (view === "reservations" ? "bg-slate-950 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200")}>Reservations and returns</button>
+      </div>
+      {view === "reservations" ? <AdminReservationsTable /> : error ? (
         <div className="mt-5 flex min-h-48 flex-col items-center justify-center gap-3 rounded-xl border border-rose-200 bg-rose-50 p-6 text-center text-sm text-rose-800" role="alert"><span>{error}</span><Button variant="secondary" onClick={() => void loadEquipment()}>Retry</Button></div>
       ) : loading ? (
         <div className="mt-5 grid min-h-48 place-items-center rounded-2xl border border-slate-200 bg-white text-sm text-slate-500">Loading equipment…</div>
       ) : (
-        <>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Metric label="Equipment records" value={items.length} />
-            <Metric label="Available" value={items.filter((item) => item.status === "AVAILABLE").length} />
-            <Metric label="Borrowed or broken" value={items.filter((item) => item.status !== "AVAILABLE").length} />
-          </div>
-          <EquipmentManagementTable items={items} onEdit={(item) => { setEditing(item); setIsFormOpen(true); }} onDelete={(item) => { setDeleteError(""); setDeleting(item); }} />
-        </>
+        <><div className="grid gap-4 sm:grid-cols-3"><Metric label="Equipment records" value={items.length} /><Metric label="Available now" value={items.filter((item) => item.status === "AVAILABLE").length} /><Metric label="Borrowed or broken" value={items.filter((item) => item.status !== "AVAILABLE").length} /></div><EquipmentManagementTable items={items} onEdit={(item) => { setEditing(item); setIsFormOpen(true); }} onDelete={(item) => { setDeleteError(""); setDeleting(item); }} /></>
       )}
-
       {isFormOpen && <AddEquipmentModal item={editing} onClose={() => { setIsFormOpen(false); setEditing(undefined); }} onSave={saveEquipment} />}
-      {deleting && <ConfirmationModal title="Delete equipment?" eyebrow="Inventory management" confirmLabel={savingDelete ? "Deleting…" : "Delete equipment"} cancelLabel="Cancel" destructive onClose={() => { if (!savingDelete) setDeleting(null); }} onConfirm={() => void confirmDelete()}>
-        <p className="text-sm leading-6 text-slate-600">Delete <strong>{deleting.name}</strong> from the inventory database? This cannot be undone.</p>
-        {deleteError && <p className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-800" role="alert">{deleteError}</p>}
-      </ConfirmationModal>}
+      {deleting && <ConfirmationModal title="Delete equipment?" eyebrow="Inventory management" confirmLabel={savingDelete ? "Deleting…" : "Delete equipment"} cancelLabel="Cancel" destructive onClose={() => { if (!savingDelete) setDeleting(null); }} onConfirm={() => void confirmDelete()}><p className="text-sm leading-6 text-slate-600">Delete <strong>{deleting.name}</strong> from the inventory database? This cannot be undone.</p>{deleteError && <p className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-800" role="alert">{deleteError}</p>}</ConfirmationModal>}
     </DashboardShell>
   );
 }

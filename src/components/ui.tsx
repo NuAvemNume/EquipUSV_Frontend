@@ -102,9 +102,9 @@ interface StatusProps {
 
 export function Status({ value }: StatusProps) {
   const normalizedValue = value.toUpperCase();
-  const tone = ["AVAILABLE", "ACTIVE", "ON TIME"].includes(normalizedValue)
+  const tone = ["AVAILABLE", "ACTIVE", "ON TIME", "COMPLETED"].includes(normalizedValue)
     ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20"
-    : ["BORROWED", "UPCOMING"].includes(normalizedValue)
+    : ["BORROWED", "UPCOMING", "CONFIRMED"].includes(normalizedValue)
       ? "bg-amber-50 text-amber-700 ring-amber-600/20"
       : "bg-rose-50 text-rose-700 ring-rose-600/20";
 

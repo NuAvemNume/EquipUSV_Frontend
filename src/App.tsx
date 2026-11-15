@@ -1,6 +1,8 @@
 import { Suspense, lazy } from "react";
 import { Route, Routes } from "react-router-dom";
 import { ToastProvider } from "./components/Toast";
+import { AuthProvider } from "./auth/AuthContext";
+import RequireAuth from "./auth/RequireAuth";
 import LoadingPage from "./pages/LoadingPage.tsx";
 
 const Auth = lazy(() => import("./pages/Auth.tsx"));
@@ -12,15 +14,17 @@ const NotFound = lazy(() => import("./pages/NotFound.tsx"));
 export default function App() {
   return (
     <ToastProvider>
-      <Suspense fallback={<LoadingPage />}>
-        <Routes>
-          <Route path="/" element={<Auth />} />
-          <Route path="/catalog" element={<Catalog />} />
-          <Route path="/reservations" element={<Reservations />} />
-          <Route path="/administration" element={<Administration />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </Suspense>
+      <AuthProvider>
+        <Suspense fallback={<LoadingPage />}>
+          <Routes>
+            <Route path="/" element={<Auth />} />
+            <Route path="/catalog" element={<RequireAuth><Catalog /></RequireAuth>} />
+            <Route path="/reservations" element={<RequireAuth><Reservations /></RequireAuth>} />
+            <Route path="/administration" element={<RequireAuth adminOnly><Administration /></RequireAuth>} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
+      </AuthProvider>
     </ToastProvider>
   );
 }
