@@ -48,7 +48,9 @@ export default function Administration() {
     catch (loadError) { setError(loadError instanceof Error ? loadError.message : "Could not load equipment."); }
     finally { setLoading(false); }
   }, [today]);
-  useEffect(() => { void loadEquipment(); }, [loadEquipment]);
+  useEffect(() => {
+    queueMicrotask(() => { void loadEquipment(); });
+  }, [loadEquipment]);
   useEffect(() => {
     let active = true;
     const refreshAvailability = () => {

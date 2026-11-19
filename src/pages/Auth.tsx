@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Brand, Button, Icon } from "../components/ui";
-import { useAuth } from "../auth/AuthContext";
+import { useAuth } from "../auth/useAuth";
 import { isInstitutionalEmail } from "../data/auth";
 
 type AuthMode = "login" | "register";

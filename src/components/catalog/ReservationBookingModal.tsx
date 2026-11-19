@@ -42,8 +42,12 @@ export default function ReservationBookingModal({ item, units, onClose, onCreate
 
   useEffect(() => {
     let active = true;
-    setAvailabilityLoading(true);
-    setAvailabilityError("");
+    queueMicrotask(() => {
+      if (active) {
+        setAvailabilityLoading(true);
+        setAvailabilityError("");
+      }
+    });
     fetchAvailableEquipmentIds(startDate, endDate)
       .then((ids) => { if (active) setAvailableUnitIds(ids); })
       .catch((loadError: unknown) => {

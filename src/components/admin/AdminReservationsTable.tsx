@@ -34,7 +34,7 @@ export default function AdminReservationsTable() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [savingId, setSavingId] = useState("");
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const notify = useToast();
 
   const loadReservations = useCallback(async () => {
@@ -49,7 +49,9 @@ export default function AdminReservationsTable() {
     } finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { void loadReservations(); }, [loadReservations]);
+  useEffect(() => {
+    queueMicrotask(() => { void loadReservations(); });
+  }, [loadReservations]);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(timer);
