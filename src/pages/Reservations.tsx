@@ -32,7 +32,7 @@ export default function Reservations() {
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [history, setHistory] = useState<Reservation[]>([]);
   const [equipment, setEquipment] = useState<Equipment[]>([]);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const navigate = useNavigate();
@@ -52,7 +52,9 @@ export default function Reservations() {
     } finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { void loadReservations(); }, [loadReservations]);
+  useEffect(() => {
+    queueMicrotask(() => { void loadReservations(); });
+  }, [loadReservations]);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30_000);
     return () => window.clearInterval(timer);

@@ -40,7 +40,9 @@ export default function Catalog() {
     catch (loadError) { setError(loadError instanceof Error ? loadError.message : "Could not load equipment."); }
     finally { setLoading(false); }
   }, []);
-  useEffect(() => { void loadEquipment(); }, [loadEquipment]);
+  useEffect(() => {
+    queueMicrotask(() => { void loadEquipment(); });
+  }, [loadEquipment]);
 
   const today = localDateString();
   useEffect(() => {

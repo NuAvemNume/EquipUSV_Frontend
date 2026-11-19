@@ -17,7 +17,8 @@ export default function EquipmentBorrowModal({ item, onClose, onBorrow }: Equipm
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [borrowDays, setBorrowDays] = useState(1);
-  const estimatedDueAt = new Date(Date.now() + borrowDays * 24 * 60 * 60 * 1000);
+  const [openedAt] = useState(() => Date.now());
+  const estimatedDueAt = new Date(openedAt + borrowDays * 24 * 60 * 60 * 1000);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
