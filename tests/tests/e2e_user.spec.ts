@@ -1,0 +1,43 @@
+import { test, expect } from '@playwright/test';
+import { signInAsUser } from '../fixtures/user_auth.js';
+
+test('user can reserve equipment and view the reservation', async ({ page }) => {
+  const firstAvailableEquipmentCard = page
+    .getByRole('article')
+    .filter({ hasText: /[1-9]\d* available today/ })
+    .first();
+  let selectedEquipmentName = '';
+
+  await test.step('Sign in and open the equipment catalog', async () => {
+    await page.goto('http://localhost:5173/');
+    await signInAsUser(page);
+    await expect(page).toHaveURL('http://localhost:5173/catalog');
+  });
+
+  await test.step('Choose the first available equipment and reservation dates', async () => {
+    await page.getByRole('complementary').getByText('Electronics').click();
+    await page.getByRole('radio', { name: 'Electronics' }).check();
+    await page.getByRole('radio', { name: 'Available' }).check();
+    await expect(firstAvailableEquipmentCard).toBeVisible();
+    selectedEquipmentName = await firstAvailableEquipmentCard.getByRole('heading', { level: 2 }).innerText();
+    await firstAvailableEquipmentCard.getByRole('button').first().click();
+    await page.getByRole('button', { name: 'Choose dates' }).click();
+
+    await expect(page.getByRole('textbox', { name: 'Start date' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Confirm reservation' })).toBeEnabled();
+  });
+
+  await test.step('Confirm the reservation and verify it appears in Reservations', async () => {
+    await page.getByRole('button', { name: 'Confirm reservation' }).click();
+    await expect(page).toHaveURL('http://localhost:5173/reservations');
+    await expect(
+      page.getByRole('article').filter({ hasText: selectedEquipmentName })
+    ).toBeVisible();
+  });
+
+  await test.step('Sign out and return to the sign-in page', async () => {
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page).toHaveURL('http://localhost:5173/');
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  });
+});
