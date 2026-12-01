@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { signInAsUser } from '../fixtures/user_auth.js';
 
-test('user can reserve equipment and view the reservation', async ({ page }) => {
+test('User can reserve equipment and view the reservation', async ({ page }) => {
   const firstAvailableEquipmentCard = page
     .getByRole('article')
     .filter({ hasText: /[1-9]\d* available today/ })
@@ -31,7 +31,10 @@ test('user can reserve equipment and view the reservation', async ({ page }) => 
     await page.getByRole('button', { name: 'Confirm reservation' }).click();
     await expect(page).toHaveURL('http://localhost:5173/reservations');
     await expect(
-      page.getByRole('article').filter({ hasText: selectedEquipmentName })
+      page.getByRole('article')
+        .filter({ hasText: selectedEquipmentName })
+        .filter({ hasText: 'CONFIRMED' })
+        .first(),
     ).toBeVisible();
   });
 
