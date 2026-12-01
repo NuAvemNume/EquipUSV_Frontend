@@ -28,7 +28,16 @@ test('User can reserve equipment and view the reservation', async ({ page }) => 
   });
 
   await test.step('Confirm the reservation and verify it appears in Reservations', async () => {
+    const reservationResponsePromise = page.waitForResponse((response) => (
+      response.request().method() === 'POST' &&
+      new URL(response.url()).pathname.endsWith('/reservations')
+    ));
     await page.getByRole('button', { name: 'Confirm reservation' }).click();
+    const reservationResponse = await reservationResponsePromise;
+    expect(
+      reservationResponse.ok(),
+      `Reservation API returned HTTP ${reservationResponse.status()}.`,
+    ).toBe(true);
     await expect(page).toHaveURL('http://localhost:5173/reservations');
     await expect(
       page.getByRole('article')
