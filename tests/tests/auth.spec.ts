@@ -1,5 +1,5 @@
 import { test, expect } from '../fixtures/admin_auth.js';
-import { signInAsUser } from '../fixtures/user_auth.js';
+import { getCredential, signInAsUser } from '../fixtures/user_auth.js';
 
 test.describe('Authentication', () => {
 
@@ -10,9 +10,9 @@ test.describe('Authentication', () => {
 
         await test.step('Fill in the registration form with valid data', async () => {
             await page.getByRole('textbox', { name: 'University email' }).click();
-            await page.getByRole('textbox', { name: 'University email' }).fill('test@usv.ro');
+            await page.getByRole('textbox', { name: 'University email' }).fill(getCredential('USER_EMAIL'));
             await page.getByRole('textbox', { name: 'Password' }).click();
-            await page.getByRole('textbox', { name: 'Password' }).fill('12345678');
+            await page.getByRole('textbox', { name: 'Password' }).fill(getCredential('USER_PASSWORD'));
         });
         
         await test.step('Submit the registration form', async () => {
@@ -58,7 +58,7 @@ test.describe('Authentication', () => {
             await page.getByRole('textbox', { name: 'Full name' }).click();
             await page.getByRole('textbox', { name: 'Full name' }).fill('John');
             await page.getByRole('textbox', { name: 'University email' }).click();
-            await page.getByRole('textbox', { name: 'University email' }).fill('test@usv.ro');
+            await page.getByRole('textbox', { name: 'University email' }).fill(getCredential('USER_EMAIL'));
             await page.getByRole('textbox', { name: 'Password' }).click();
             await page.getByRole('textbox', { name: 'Password' }).fill('87654321');
             await page.getByRole('button', { name: 'Create account' }).click();
@@ -69,7 +69,7 @@ test.describe('Authentication', () => {
             await page.getByRole('button', { name: 'Sign in' }).click();
             await page.getByRole('textbox', { name: 'University email' }).click();
             await page.getByRole('textbox', { name: 'University email' }).press('ControlOrMeta+a');
-            await page.getByRole('textbox', { name: 'University email' }).fill('test@usv.ro');
+            await page.getByRole('textbox', { name: 'University email' }).fill(getCredential('USER_EMAIL'));
             await page.getByRole('textbox', { name: 'Password' }).click();
             await page.getByRole('textbox', { name: 'Password' }).press('ControlOrMeta+a');
             await page.getByRole('textbox', { name: 'Password' }).fill('87654321');
@@ -78,13 +78,7 @@ test.describe('Authentication', () => {
         });
 
         await test.step('Sign in with the correct credentials.', async () => {
-            await page.getByRole('textbox', { name: 'University email' }).click();
-            await page.getByRole('textbox', { name: 'University email' }).press('ControlOrMeta+a');
-            await page.getByRole('textbox', { name: 'University email' }).fill('test@usv.ro');
-            await page.getByRole('textbox', { name: 'Password' }).click();
-            await page.getByRole('textbox', { name: 'Password' }).press('ControlOrMeta+a');
-            await page.getByRole('textbox', { name: 'Password' }).fill('12345678');
-            await page.getByRole('button', { name: 'Sign in' }).click();
+            await signInAsUser(page);
             await expect(page).toHaveURL('http://localhost:5173/catalog');
         });
     });

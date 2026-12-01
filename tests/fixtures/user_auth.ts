@@ -4,7 +4,7 @@ type UserAuthFixtures = {
   userPage: Page;
 };
 
-function getCredential(name: 'USER_EMAIL' | 'USER_PASSWORD') {
+export function getCredential(name: 'USER_EMAIL' | 'USER_PASSWORD') {
   const credential = process.env[name];
   if (!credential) {
     throw new Error(`Missing ${name}. Set it in .env before running authenticated tests.`);
