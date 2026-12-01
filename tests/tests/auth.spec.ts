@@ -1,4 +1,5 @@
-import { test, expect } from '../fixtures/user_auth.js';
+import { test, expect } from '../fixtures/admin_auth.js';
+import { signInAsUser } from '../fixtures/user_auth.js';
 
 test.describe('Authentication', () => {
 
@@ -91,5 +92,43 @@ test.describe('Authentication', () => {
     test('TC-5 Restore a valid session after reload', async ({ userPage }) => {
         await userPage.reload();
         await userPage.getByRole('button', { name: 'Reservations', exact: true }).click();
+    });
+
+    test('TC-6 AUTH-06 — Sign out and protect authenticated pages', async ({ userPage }) => {
+        await test.step('Select Sign out', async () => {
+            await userPage.getByRole('button', { name: 'Sign out' }).click();
+            await expect(userPage).toHaveURL('http://localhost:5173/');
+            await expect(userPage.getByRole('button', { name: 'Sign in' })).toBeVisible();
+        });
+
+        await test.step('Navigate directly to /catalog or /reservations', async () => {
+            await userPage.goto('http://localhost:5173/catalog');
+            await expect(userPage).toHaveURL('http://localhost:5173/');
+            await userPage.goto('http://localhost:5173/reservations');
+            await expect(userPage).toHaveURL('http://localhost:5173/');
+        });
+
+        await test.step('Sign in again after being redirected from /catalog', async () => {
+            await userPage.goto('http://localhost:5173/catalog');
+            await expect(userPage).toHaveURL('http://localhost:5173/');
+            await signInAsUser(userPage);
+            await expect(userPage).toHaveURL('http://localhost:5173/catalog');
+        });
+    });
+
+    test('TC-7 AUTH-07 — Restrict administration to admins', async ({ userPage, adminPage }) => {
+        await test.step('Inspect the main navigation', async () => {
+            await expect(userPage.getByRole('button', { name: 'Administration', exact: true })).toHaveCount(0);
+        });
+
+        await test.step('Navigate directly to /administration', async () => {
+            await userPage.goto('http://localhost:5173/administration');
+            await expect(userPage).toHaveURL('http://localhost:5173/catalog');
+        });
+
+        await test.step('Sign in as an admin and open /administration', async () => {
+            await adminPage.goto('http://localhost:5173/administration');
+            await expect(adminPage).toHaveURL('http://localhost:5173/administration');
+        });
     });
 });  
