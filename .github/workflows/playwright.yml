@@ -1,0 +1,121 @@
+name: Playwright Tests
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+jobs:
+  test:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: equipusv_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d equipusv_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      BASE_URL: http://localhost:5173
+      VITE_API_BASE_URL: http://localhost:8080/api
+      USER_EMAIL: e2e-user-${{ github.run_id }}-${{ github.run_attempt }}@usv.ro
+      USER_PASSWORD: PlaywrightUserPass123!
+      ADMIN_EMAIL: e2e-admin-${{ github.run_id }}-${{ github.run_attempt }}@usv.ro
+      ADMIN_PASSWORD: PlaywrightAdminPass123!
+      DB_URL: jdbc:postgresql://localhost:5432/equipusv_test
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      CORS_ALLOWED_ORIGINS: http://localhost:5173
+      JWT_SECRET: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+      JWT_EXPIRATION: 7200000
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out backend
+        uses: actions/checkout@v4
+        with:
+          repository: NuAvemNume/EquipUSV_Backend
+          path: backend
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build backend
+        working-directory: backend
+        run: bash ./mvnw -B -DskipTests package
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y postgresql-client
+
+      - name: Start backend
+        run: |
+          nohup java -jar backend/target/EquipUSV-0.0.1-SNAPSHOT.jar > /tmp/equipusv-backend.log 2>&1 &
+          for attempt in {1..60}; do
+            if curl -fsS http://localhost:8080/v3/api-docs > /dev/null 2>&1; then
+              echo "Backend is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/equipusv-backend.log
+          echo "Backend did not become ready in time."
+          exit 1
+
+      - name: Seed isolated test accounts and equipment
+        run: |
+          curl --fail-with-body --silent --show-error \
+            -H 'Content-Type: application/json' \
+            -d "{\"name\":\"Playwright User\",\"email\":\"$USER_EMAIL\",\"password\":\"$USER_PASSWORD\"}" \
+            "$VITE_API_BASE_URL/auth/register" > /dev/null
+          curl --fail-with-body --silent --show-error \
+            -H 'Content-Type: application/json' \
+            -d "{\"name\":\"Playwright Admin\",\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}" \
+            "$VITE_API_BASE_URL/auth/register" > /dev/null
+          PGPASSWORD="$DB_PASSWORD" psql \
+            -h localhost -U "$DB_USERNAME" -d equipusv_test \
+            -v ON_ERROR_STOP=1 \
+            -c "UPDATE users SET role = 'ADMIN' WHERE email = '$ADMIN_EMAIL';"
+          admin_token=$(curl --fail-with-body --silent --show-error \
+            -H 'Content-Type: application/json' \
+            -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}" \
+            "$VITE_API_BASE_URL/auth/login" | node -e "let body='';process.stdin.on('data',chunk=>body+=chunk).on('end',()=>process.stdout.write(JSON.parse(body).token))")
+          curl --fail-with-body --silent --show-error \
+            -H 'Content-Type: application/json' \
+            -H "Authorization: Bearer $admin_token" \
+            -d '{"name":"Playwright CI Electronics","description":"Temporary CI test equipment","category":"ELECTRONICS","status":"AVAILABLE","maxBorrowDays":14,"quantity":1}' \
+            "$VITE_API_BASE_URL/equipment/batch"
+
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps
+
+      - name: Run Playwright tests
+        run: npx playwright test
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 30
