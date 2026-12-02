@@ -15,8 +15,6 @@ VITE_API_BASE_URL defaults to http://localhost:8080/api. The backend app.cors.al
 
 The Playwright workflow starts a temporary PostgreSQL database and the backend from `NuAvemNume/EquipUSV_Backend`, seeds isolated test users and equipment, and starts the frontend at `http://localhost:5173`. Each run uses its own database, so test data is discarded when the job ends.
 
-If the backend repository is private, configure a `BACKEND_REPO_TOKEN` GitHub Actions secret with read access to that repository. Public backend repositories can use the workflow's default token.
-
 The tests create and delete equipment and reservations. They run against the temporary CI backend and database, not production data.
 
 ## Connected features
