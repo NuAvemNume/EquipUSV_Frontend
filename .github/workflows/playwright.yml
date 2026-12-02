@@ -89,15 +89,15 @@ jobs:
           curl --fail-with-body --silent --show-error \
             -H 'Content-Type: application/json' \
             -d "{\"name\":\"Playwright User\",\"email\":\"$USER_EMAIL\",\"password\":\"$USER_PASSWORD\"}" \
-            "$VITE_API_BASE_URL/auth/register"
+            "$VITE_API_BASE_URL/auth/register" > /dev/null
           curl --fail-with-body --silent --show-error \
             -H 'Content-Type: application/json' \
             -d "{\"name\":\"Playwright Admin\",\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}" \
-            "$VITE_API_BASE_URL/auth/register"
+            "$VITE_API_BASE_URL/auth/register" > /dev/null
           PGPASSWORD="$DB_PASSWORD" psql \
             -h localhost -U "$DB_USERNAME" -d equipusv_test \
-            -v ON_ERROR_STOP=1 --set=admin_email="$ADMIN_EMAIL" \
-            -c "UPDATE users SET role = 'ADMIN' WHERE email = :'admin_email';"
+            -v ON_ERROR_STOP=1 \
+            -c "UPDATE users SET role = 'ADMIN' WHERE email = '$ADMIN_EMAIL';"
           admin_token=$(curl --fail-with-body --silent --show-error \
             -H 'Content-Type: application/json' \
             -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}" \
