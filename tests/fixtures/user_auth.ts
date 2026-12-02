@@ -20,9 +20,9 @@ export async function signInAsUser(page: Page) {
 
 export const test = base.extend<UserAuthFixtures>({
   userPage: async ({ page }, providePage) => {
-    await page.goto('http://localhost:5173/');
+    await page.goto('/');
     await signInAsUser(page);
-    await expect(page).toHaveURL('http://localhost:5173/catalog');
+    await expect(page).toHaveURL('/catalog');
     await providePage(page);
   },
 });

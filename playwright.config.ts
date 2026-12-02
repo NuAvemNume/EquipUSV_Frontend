@@ -9,6 +9,12 @@ import { defineConfig, devices } from '@playwright/test';
 // dotenv.config({ path: path.resolve(__dirname, '.env') });
 import dotenv from 'dotenv';
 dotenv.config();
+
+const baseURL = process.env.BASE_URL?.trim();
+if (!baseURL) {
+  throw new Error('Missing BASE_URL. Set it in .env before running Playwright tests.');
+}
+
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
@@ -27,7 +33,7 @@ export default defineConfig({
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('')`. */
-    // baseURL: 'http://localhost:3000',
+    baseURL,
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
@@ -64,7 +70,7 @@ export default defineConfig({
   /* Run the frontend locally so the e2e and penetration tests share the same app URL. */
   webServer: {
     command: 'npm run dev -- --host 0.0.0.0',
-    url: 'http://localhost:5173',
+    url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

@@ -9,9 +9,9 @@ test('User can reserve equipment and view the reservation', async ({ page }) => 
   let selectedEquipmentName = '';
 
   await test.step('Sign in and open the equipment catalog', async () => {
-    await page.goto('http://localhost:5173/');
+    await page.goto('/');
     await signInAsUser(page);
-    await expect(page).toHaveURL('http://localhost:5173/catalog');
+    await expect(page).toHaveURL('/catalog');
   });
 
   await test.step('Choose the first available equipment and reservation dates', async () => {
@@ -38,7 +38,7 @@ test('User can reserve equipment and view the reservation', async ({ page }) => 
       reservationResponse.ok(),
       `Reservation API returned HTTP ${reservationResponse.status()}.`,
     ).toBe(true);
-    await expect(page).toHaveURL('http://localhost:5173/reservations');
+    await expect(page).toHaveURL('/reservations');
     await expect(
       page.getByRole('article')
         .filter({ hasText: selectedEquipmentName })
@@ -49,7 +49,7 @@ test('User can reserve equipment and view the reservation', async ({ page }) => 
 
   await test.step('Sign out and return to the sign-in page', async () => {
     await page.getByRole('button', { name: 'Sign out' }).click();
-    await expect(page).toHaveURL('http://localhost:5173/');
+    await expect(page).toHaveURL('/');
     await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
   });
 });

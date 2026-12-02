@@ -5,7 +5,7 @@ test('admin can manage equipment and review reservations', async ({ adminPage })
   const equipmentRow = adminPage.getByRole('row').filter({ hasText: equipmentName });
 
   await test.step('Sign in as admin and open inventory', async () => {
-    await expect(adminPage).toHaveURL('http://localhost:5173/administration');
+    await expect(adminPage).toHaveURL('/administration');
     await expect(adminPage.getByRole('heading', { name: 'Equipment management' })).toBeVisible();
     await expect(adminPage.getByRole('button', { name: 'Add equipment' })).toBeVisible();
   });
@@ -54,7 +54,7 @@ test('admin can manage equipment and review reservations', async ({ adminPage })
 
   await test.step('Sign out and return to the sign-in page', async () => {
     await adminPage.getByRole('button', { name: 'Sign out' }).click();
-    await expect(adminPage).toHaveURL('http://localhost:5173/');
+    await expect(adminPage).toHaveURL('/');
     await expect(adminPage.getByRole('button', { name: 'Sign in' })).toBeVisible();
   });
 });

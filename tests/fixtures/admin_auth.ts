@@ -18,11 +18,11 @@ export const test = userTest.extend<AdminAuthFixtures>({
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
-      await page.goto('http://localhost:5173/');
+      await page.goto('/');
       await page.getByRole('textbox', { name: 'University email' }).fill(getCredential('ADMIN_EMAIL'));
       await page.getByRole('textbox', { name: 'Password' }).fill(getCredential('ADMIN_PASSWORD'));
       await page.getByRole('button', { name: 'Sign in' }).click();
-      await expect(page).toHaveURL('http://localhost:5173/administration');
+      await expect(page).toHaveURL('/administration');
       await providePage(page);
     } finally {
       await context.close();
