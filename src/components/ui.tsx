@@ -18,7 +18,8 @@ export type IconName =
   | "more"
   | "arrow"
   | "alert"
-  | "chart";
+  | "chart"
+  | "user";
 
 interface IconProps {
   name: IconName;
@@ -78,6 +79,7 @@ export function Icon({ name, className = "size-5" }: IconProps) {
       </>
     ),
     chart: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+    user: <><circle cx="12" cy="8" r="4" /><path d="M5 21a7 7 0 0 1 14 0" /></>,
   };
 
   return (

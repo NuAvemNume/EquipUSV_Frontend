@@ -7,5 +7,7 @@ export interface Reservation {
   status: ReservationStatus;
   userId: string;
   equipmentId: string;
+  equipmentName?: string;
+  borrowerName?: string;
 }
 export interface ReservationInput { startDate: string; endDate: string; equipmentId: string; }

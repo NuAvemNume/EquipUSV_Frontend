@@ -6,6 +6,6 @@ export interface LoginResponse { token: string; tokenType: string; }
 export interface RegisterResponse { id: string; name: string; email: string; role: UserRole; }
 
 export function isInstitutionalEmail(value: string) {
-  const domain = value.trim().toLowerCase().split("@").pop() ?? "";
-  return ["usv.ro", "usm.md"].some((institution) => domain === institution || domain.endsWith("." + institution));
+  const email = value.trim().toLowerCase();
+  return email.endsWith("@usv.ro") || email.endsWith("@usm.ro");
 }

@@ -16,7 +16,8 @@ export default function Auth() {
   const { user, signIn, signUp } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = (location.state as { from?: string } | null)?.from ?? "/catalog";
+  const routeState = location.state as { from?: string; message?: string } | null;
+  const redirectTo = routeState?.from ?? "/catalog";
 
   useEffect(() => { if (user) navigate(user.role === "ADMIN" ? "/administration" : redirectTo, { replace: true }); }, [navigate, redirectTo, user]);
 
@@ -25,7 +26,7 @@ export default function Auth() {
     setError("");
     const normalizedEmail = email.trim().toLowerCase();
     if (mode === "register" && !isInstitutionalEmail(normalizedEmail)) {
-      setError("Use an institutional USV or USM email address ending in usv.ro or usm.md.");
+      setError("Use an institutional email address ending in @usv.ro or @usm.ro.");
       return;
     }
     setBusy(true);
@@ -55,6 +56,7 @@ export default function Auth() {
           <p className="text-sm font-semibold text-teal-700">EquipUSV</p>
           <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">{mode === "login" ? "Welcome back" : "Create your account"}</h2>
           <p className="mt-3 text-sm leading-6 text-slate-500">{mode === "login" ? "Sign in to browse and reserve university equipment." : "Register with your USV or USM institutional email."}</p>
+          {routeState?.message && <p className="mt-5 rounded-xl bg-teal-50 p-3 text-sm text-teal-900" role="status">{routeState.message}</p>}
           <form onSubmit={(event) => void handleSubmit(event)} className="mt-8 grid gap-4">
             {mode === "register" && <label className="block text-sm font-semibold text-slate-700">Full name<input autoComplete="name" required minLength={2} maxLength={100} value={name} onChange={(event) => setName(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal focus:border-teal-600" placeholder="Your name" /></label>}
             <label className="block text-sm font-semibold text-slate-700">University email<input type="email" autoComplete="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-normal focus:border-teal-600" placeholder="name@usv.ro" /></label>
