@@ -96,7 +96,8 @@ jobs:
           PGPASSWORD="$DB_PASSWORD" psql \
             -h localhost -U "$DB_USERNAME" -d equipusv_test \
             -v ON_ERROR_STOP=1 \
-            -c "UPDATE users SET role = 'ADMIN' WHERE email = '$ADMIN_EMAIL';"
+            -c "UPDATE users SET email_verified = TRUE WHERE email = '$USER_EMAIL';" \
+            -c "UPDATE users SET role = 'ADMIN', email_verified = TRUE WHERE email = '$ADMIN_EMAIL';"
           admin_token=$(curl --fail-with-body --silent --show-error \
             -H 'Content-Type: application/json' \
             -d "{\"email\":\"$ADMIN_EMAIL\",\"password\":\"$ADMIN_PASSWORD\"}" \
