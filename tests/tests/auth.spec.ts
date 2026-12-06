@@ -62,13 +62,13 @@ test.describe('Authentication', () => {
             await expect(page).toHaveURL('/');
         });
 
-        await test.step('Enter a malformed email address and submit.', async () => {
+        await test.step('Enter an unregistered email address and submit.', async () => {
             await page.getByRole('textbox', { name: 'University email' }).fill('anaaremere@user.com');
             await page.getByRole('button', { name: 'Sign in' }).click();
             await page.getByRole('textbox', { name: 'Password' }).click();
             await page.getByRole('textbox', { name: 'Password' }).fill('1234567878');
             await page.getByRole('button', { name: 'Sign in' }).click();
-            await page.getByText('Invalid email or password').click();
+            await expect(page.getByRole('alert')).toHaveText('Invalid email or password');
             await expect(page).toHaveURL('/');
         });
     });
@@ -84,7 +84,7 @@ test.describe('Authentication', () => {
             await page.getByRole('textbox', { name: 'Password' }).click();
             await page.getByRole('textbox', { name: 'Password' }).fill('87654321');
             await page.getByRole('button', { name: 'Create account' }).click();
-            await page.getByText('Email is already registered').click();
+            await expect(page.getByRole('alert')).toHaveText('Email is already registered');
         });
 
         await test.step('Sign in using the existing email and an incorrect password', async () => {
@@ -96,7 +96,7 @@ test.describe('Authentication', () => {
             await page.getByRole('textbox', { name: 'Password' }).press('ControlOrMeta+a');
             await page.getByRole('textbox', { name: 'Password' }).fill('87654321');
             await page.getByRole('button', { name: 'Sign in' }).click();
-            await page.getByText('Invalid email or password').click();
+            await expect(page.getByRole('alert')).toHaveText('Invalid email or password');
         });
 
         await test.step('Sign in with the correct credentials.', async () => {

@@ -58,7 +58,10 @@ export default function Auth() {
       }
       navigate(redirectTo, { replace: true });
     } catch (authError) {
-      setError(authError instanceof Error ? authError.message : "Could not sign in.");
+      let message = authError instanceof Error ? authError.message : "Could not sign in.";
+      if (mode === "login" && message === "Request failed (401)") message = "Invalid email or password";
+      if (mode === "register" && message === "Request failed (409)") message = "Email is already registered";
+      setError(message);
     } finally { setBusy(false); }
   }
 
