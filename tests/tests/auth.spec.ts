@@ -24,6 +24,28 @@ test.describe('Authentication', () => {
         });
     });
 
+    test('TC-2 AUTH-02 — Reject an ineligible registration email', async ({ page }) => {
+        await test.step('Navigate to the registration page', async () => {
+            await page.goto('/');
+        });
+
+        await test.step('Open registration and enter a valid name and password with an email from an unrelated domain', async () => {
+            await page.getByRole('button', { name: 'Create an account' }).click();
+            await page.getByRole('textbox', { name: 'Full name' }).click();
+            await page.getByRole('textbox', { name: 'Full name' }).fill('user');
+            await page.getByRole('textbox', { name: 'University email' }).click();
+            await page.getByRole('textbox', { name: 'University email' }).fill('user@gmail.com');
+            await page.getByRole('textbox', { name: 'Password' }).click();
+            await page.getByRole('textbox', { name: 'Password' }).fill('12345678');
+        });
+
+        await test.step('Submit the form. - An institutional email validation message appears and no account is created.', async () => {
+            await page.getByRole('button', { name: 'Create account' }).click();
+            await page.getByText('Use an institutional email').click();
+            await expect(page).toHaveURL('/');
+        });
+    });
+
     test('TC-3 AUTH-03 — Validate required fields and input lengths', async ({ page }) => {
         await test.step('Navigate to the registration page', async () => {
             await page.goto('/');
@@ -46,7 +68,7 @@ test.describe('Authentication', () => {
             await page.getByRole('textbox', { name: 'Password' }).click();
             await page.getByRole('textbox', { name: 'Password' }).fill('1234567878');
             await page.getByRole('button', { name: 'Sign in' }).click();
-            await page.getByText('Request failed (403)').click();
+            await page.getByText('Invalid email or password').click();
             await expect(page).toHaveURL('/');
         });
     });
@@ -62,7 +84,7 @@ test.describe('Authentication', () => {
             await page.getByRole('textbox', { name: 'Password' }).click();
             await page.getByRole('textbox', { name: 'Password' }).fill('87654321');
             await page.getByRole('button', { name: 'Create account' }).click();
-            await page.getByText('Request failed (403)').click();
+            await page.getByText('Email is already registered').click();
         });
 
         await test.step('Sign in using the existing email and an incorrect password', async () => {
@@ -74,7 +96,7 @@ test.describe('Authentication', () => {
             await page.getByRole('textbox', { name: 'Password' }).press('ControlOrMeta+a');
             await page.getByRole('textbox', { name: 'Password' }).fill('87654321');
             await page.getByRole('button', { name: 'Sign in' }).click();
-            await page.getByText('Request failed (403)').click();
+            await page.getByText('Invalid email or password').click();
         });
 
         await test.step('Sign in with the correct credentials.', async () => {
