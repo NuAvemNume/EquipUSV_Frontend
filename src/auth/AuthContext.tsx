@@ -13,12 +13,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   const signIn = useCallback(async (credentials: LoginCredentials) => {
     const response = await loginAccount(credentials);
+    if (!response.emailVerified) {
+      clearAccessToken();
+      setUser(null);
+      return false;
+    }
     setUser(storeAccessToken(response.token));
+    return true;
   }, []);
   const signUp = useCallback(async (input: RegistrationInput) => {
-    await registerAccount(input);
-    const response = await loginAccount({ email: input.email, password: input.password });
-    setUser(storeAccessToken(response.token));
+    return registerAccount(input);
   }, []);
   const signOut = useCallback(() => { clearAccessToken(); setUser(null); }, []);
   return <AuthContext.Provider value={{ user, signIn, signUp, signOut }}>{children}</AuthContext.Provider>;

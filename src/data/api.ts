@@ -29,6 +29,6 @@ export async function apiRequest<T>(path: string, options?: RequestInit): Promis
     }
     throw new Error(message);
   }
-  if (response.status === 204) return undefined as T;
+  if (response.status === 202 || response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }

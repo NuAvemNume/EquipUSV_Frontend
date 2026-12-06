@@ -31,8 +31,31 @@ export default function Auth() {
     }
     setBusy(true);
     try {
-      if (mode === "register") await signUp({ name: name.trim(), email: normalizedEmail, password });
-      else await signIn({ email: normalizedEmail, password });
+      if (mode === "register") {
+        const registration = await signUp({ name: name.trim(), email: normalizedEmail, password });
+        navigate("/verify-email", {
+          replace: true,
+          state: {
+            email: registration.email,
+            from: redirectTo,
+            message: "We sent a 6-digit verification code to your email address.",
+          },
+        });
+        return;
+      }
+
+      const emailVerified = await signIn({ email: normalizedEmail, password });
+      if (!emailVerified) {
+        navigate("/verify-email", {
+          replace: true,
+          state: {
+            email: normalizedEmail,
+            from: redirectTo,
+            message: "Verify your email address before using your account.",
+          },
+        });
+        return;
+      }
       navigate(redirectTo, { replace: true });
     } catch (authError) {
       setError(authError instanceof Error ? authError.message : "Could not sign in.");

@@ -8,6 +8,7 @@ import ReservationBookingModal from "../components/catalog/ReservationBookingMod
 import { fetchEquipment } from "../data/equipmentApi";
 import { groupEquipment, type EquipmentGroup, type Equipment } from "../data/equipment";
 import { fetchAvailableEquipmentIds } from "../data/reservationApi";
+import type { Reservation } from "../data/reservations";
 import { useToast } from "../components/ToastContext";
 
 function localDateString(date = new Date()) {
@@ -101,10 +102,16 @@ export default function Catalog() {
   }
 
   function resetFilters() { setCategory(allCategories); setStatus(allStatuses); setQuery(""); }
-  function completeBooking() {
+  function completeBooking(reservation: Reservation) {
     setBooking(null);
     setSelected(null);
-    notify("Reservation confirmed. Email confirmation is not available yet.");
+    const acceptanceTime = reservation.gdprAcceptedAt
+      ? new Date(reservation.gdprAcceptedAt).toLocaleString()
+      : "";
+    const agreementEvidence = reservation.gdprAgreementVersion
+      ? " GDPR agreement v" + reservation.gdprAgreementVersion + (acceptanceTime ? " accepted " + acceptanceTime + "." : ".")
+      : "";
+    notify("Reservation confirmed. A confirmation email with the reservation details and GDPR acceptance proof is being sent." + agreementEvidence);
     navigate("/reservations");
   }
 

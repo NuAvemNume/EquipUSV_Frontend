@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { Equipment, EquipmentGroup } from "../../data/equipment";
+import { fetchCurrentGdprAgreement, type GdprAgreement } from "../../data/gdprApi";
 import { createReservation, fetchAvailableEquipmentIds } from "../../data/reservationApi";
+import type { Reservation } from "../../data/reservations";
 import { Button, Icon, ModalShell } from "../ui";
 
 interface ReservationBookingModalProps {
   item: EquipmentGroup;
   units: Equipment[];
   onClose: () => void;
-  onCreated: () => void;
+  onCreated: (reservation: Reservation) => void;
 }
 
 function localDateString(date = new Date()) {
@@ -35,6 +37,11 @@ export default function ReservationBookingModal({ item, units, onClose, onCreate
   const [availabilityAttempt, setAvailabilityAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [gdprAgreement, setGdprAgreement] = useState<GdprAgreement | null>(null);
+  const [gdprLoading, setGdprLoading] = useState(true);
+  const [gdprError, setGdprError] = useState("");
+  const [gdprAttempt, setGdprAttempt] = useState(0);
+  const [gdprAccepted, setGdprAccepted] = useState(false);
   const availableUnits = useMemo(
     () => units.filter((unit) => availableUnitIds.includes(unit.id)),
     [availableUnitIds, units],
@@ -60,6 +67,27 @@ export default function ReservationBookingModal({ item, units, onClose, onCreate
     return () => { active = false; };
   }, [availabilityAttempt, endDate, startDate]);
 
+  useEffect(() => {
+    let active = true;
+    setGdprLoading(true);
+    setGdprError("");
+    fetchCurrentGdprAgreement()
+      .then((agreement) => {
+        if (active) {
+          setGdprAgreement(agreement);
+          setGdprAccepted(false);
+        }
+      })
+      .catch((agreementError: unknown) => {
+        if (active) {
+          setGdprAgreement(null);
+          setGdprError(agreementError instanceof Error ? agreementError.message : "Could not load the GDPR agreement.");
+        }
+      })
+      .finally(() => { if (active) setGdprLoading(false); });
+    return () => { active = false; };
+  }, [gdprAttempt]);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -72,6 +100,10 @@ export default function ReservationBookingModal({ item, units, onClose, onCreate
       setError("This equipment can be reserved for up to " + item.maxBorrowDays + " full days.");
       return;
     }
+    if (!gdprAgreement || !gdprAccepted) {
+      setError("Review and accept the current GDPR agreement before reserving.");
+      return;
+    }
     const unit = availableUnits[0];
     if (!unit) {
       setError("There are no units available for the complete selected date range.");
@@ -80,12 +112,14 @@ export default function ReservationBookingModal({ item, units, onClose, onCreate
 
     setSaving(true);
     try {
-      await createReservation({
+      const reservation = await createReservation({
         equipmentId: unit.id,
         startDate: startDate + "T00:00:00",
         endDate: addDays(endDate, 1) + "T00:00:00",
+        gdprAccepted: true,
+        gdprAgreementVersion: gdprAgreement.version,
       });
-      onCreated();
+      onCreated(reservation);
     } catch (bookingError) {
       setError(bookingError instanceof Error ? bookingError.message : "Could not create this reservation.");
     } finally {
@@ -141,11 +175,34 @@ export default function ReservationBookingModal({ item, units, onClose, onCreate
             Reserved {formattedStartDate}{endDate !== startDate ? " – " + formattedEndDate : ""}, all day
           </div>
         </div>
+        <section className="rounded-xl border border-slate-200 bg-white p-4">
+          {gdprLoading ? (
+            <p className="text-sm text-slate-500">Loading the current GDPR agreement…</p>
+          ) : gdprError ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-rose-800" role="alert">
+              <span>{gdprError}</span>
+              <Button type="button" variant="secondary" onClick={() => setGdprAttempt((attempt) => attempt + 1)}>Retry</Button>
+            </div>
+          ) : gdprAgreement && (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-bold text-slate-900">GDPR agreement</p>
+                {gdprAgreement.url && <a href={gdprAgreement.url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-teal-800 underline underline-offset-2 hover:text-teal-950">Read agreement</a>}
+              </div>
+              <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm leading-6 text-slate-700">
+                <input type="checkbox" required checked={gdprAccepted} onChange={(event) => { setGdprAccepted(event.target.checked); setError(""); }} className="mt-1 size-4 shrink-0 accent-teal-700" />
+                <span>I have read and accept the GDPR agreement.</span>
+              </label>
+              <p className="mt-2 pl-7 text-xs leading-5 text-slate-500">The server records the accepted version and time and includes them in the reservation confirmation email.</p>
+              <p className="mt-2 pl-7 text-xs leading-5 text-slate-700">The borrower is responsible for the borrowed item and must pay for damage that occurs while it is in their care.</p>
+            </>
+          )}
+        </section>
         {availabilityError && <div className="flex items-center justify-between gap-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-800" role="alert"><span>{availabilityError}</span><Button type="button" variant="secondary" onClick={() => setAvailabilityAttempt((attempt) => attempt + 1)}>Retry</Button></div>}
         {error && <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800" role="alert">{error}</p>}
         <div className="flex justify-end gap-3">
           <Button type="button" variant="secondary" disabled={saving} onClick={onClose}>Cancel</Button>
-          <Button type="submit" disabled={saving || availabilityLoading || !!availabilityError || !availableUnits.length}>{saving ? "Submitting…" : "Confirm reservation"}</Button>
+          <Button type="submit" disabled={saving || availabilityLoading || !!availabilityError || !availableUnits.length || gdprLoading || !!gdprError || !gdprAgreement || !gdprAccepted}>{saving ? "Submitting…" : "Confirm reservation"}</Button>
         </div>
       </form>
     </ModalShell>

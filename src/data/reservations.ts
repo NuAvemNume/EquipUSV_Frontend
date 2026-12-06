@@ -9,5 +9,13 @@ export interface Reservation {
   equipmentId: string;
   equipmentName?: string;
   borrowerName?: string;
+  gdprAgreementVersion?: string | null;
+  gdprAcceptedAt?: string | null;
 }
-export interface ReservationInput { startDate: string; endDate: string; equipmentId: string; }
+export interface ReservationInput {
+  startDate: string;
+  endDate: string;
+  equipmentId: string;
+  gdprAccepted: boolean;
+  gdprAgreementVersion: string;
+}

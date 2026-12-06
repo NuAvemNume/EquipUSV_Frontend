@@ -7,3 +7,17 @@ export function loginAccount(credentials: LoginCredentials) {
 export function registerAccount(input: RegistrationInput) {
   return apiRequest<RegisterResponse>("/auth/register", { method: "POST", body: JSON.stringify(input) });
 }
+
+export function verifyEmailAddress(email: string, code: string) {
+  return apiRequest<void>("/auth/verify-email", {
+    method: "POST",
+    body: JSON.stringify({ email, code }),
+  });
+}
+
+export function resendEmailVerification(email: string) {
+  return apiRequest<void>("/auth/resend-verification", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
