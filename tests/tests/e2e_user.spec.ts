@@ -24,7 +24,10 @@ test('User can reserve equipment and view the reservation', async ({ page }) => 
     await page.getByRole('button', { name: 'Choose dates' }).click();
 
     await expect(page.getByRole('textbox', { name: 'Start date' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Confirm reservation' })).toBeEnabled();
+    const confirmButton = page.getByRole('button', { name: 'Confirm reservation' });
+    await expect(confirmButton).toBeDisabled();
+    await page.getByRole('checkbox', { name: 'I have read and accept the GDPR agreement.' }).check();
+    await expect(confirmButton).toBeEnabled();
   });
 
   await test.step('Confirm the reservation and verify it appears in Reservations', async () => {
