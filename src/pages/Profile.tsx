@@ -90,7 +90,7 @@ export default function Profile() {
       return;
     }
     if (!isInstitutionalEmail(updatedEmail)) {
-      setSaveError("Use an institutional email address ending in @usv.ro or @usm.ro.");
+      setSaveError("Use an institutional email address ending in @usv.ro or @usm.ro or @student.usv.ro.");
       return;
     }
     if (!profile) return;

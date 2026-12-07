@@ -7,5 +7,5 @@ export interface RegisterResponse { id: string; name: string; email: string; rol
 
 export function isInstitutionalEmail(value: string) {
   const email = value.trim().toLowerCase();
-  return email.endsWith("@usv.ro") || email.endsWith("@usm.ro");
+  return email.endsWith("@usv.ro") || email.endsWith("@usm.ro") || email.endsWith("@student.usv.ro");
 }
