@@ -6,9 +6,10 @@ interface EquipmentCardProps { item: EquipmentGroup; onSelect: (item: EquipmentG
 
 export default function EquipmentCard({ item, onSelect }: EquipmentCardProps) {
   return (
-    <article className={"group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm " + (item.isOutOfStock ? "opacity-75" : "transition hover:-translate-y-0.5 hover:shadow-lg")}>
-      <button disabled={item.isOutOfStock} className={"relative grid aspect-16/10 w-full place-items-center overflow-hidden bg-linear-to-br from-slate-100 to-teal-50 text-slate-400 transition " + (item.isOutOfStock ? "cursor-not-allowed" : "group-hover:text-teal-700")} onClick={() => onSelect(item)} aria-label={"View " + item.name}>
-        {item.imageData ? <img src={item.imageData} alt={item.name} className="absolute inset-0 size-full object-cover" /> : <Icon name="box" className="size-14 stroke-1" />}
+    <article className={"group overflow-hidden rounded-2xl border shadow-sm " + (item.isOutOfStock ? "border-slate-200 bg-slate-50" : "border-slate-200 bg-white transition hover:-translate-y-0.5 hover:shadow-lg")}>
+      <button disabled={item.isOutOfStock} className={"relative grid aspect-16/10 w-full place-items-center overflow-hidden text-slate-400 transition " + (item.isOutOfStock ? "cursor-not-allowed bg-slate-100" : "bg-linear-to-br from-slate-100 to-teal-50 group-hover:text-teal-700")} onClick={() => onSelect(item)} aria-label={"View " + item.name}>
+        {item.imageData ? <img src={item.imageData} alt={item.name} className={"absolute inset-0 size-full object-cover " + (item.isOutOfStock ? "grayscale-60 opacity-90" : "")} /> : <Icon name="box" className={"size-14 stroke-1 " + (item.isOutOfStock ? "text-slate-500" : "")} />}
+        {item.isOutOfStock && <span aria-hidden="true" className="pointer-events-none absolute inset-0 bg-slate-900/10" />}
         <span className={"absolute bottom-3 left-3 rounded-lg px-3 py-1.5 text-xs font-bold text-white " + (item.availableCount && !item.isOutOfStock ? "bg-teal-800/90" : "bg-slate-800/90")}>{item.isOutOfStock ? (item.totalCount === 1 ? "Out of stock" : `${item.totalCount} units out of stock`) : `${item.availableCount} available today · ${item.totalCount} total`}</span>
       </button>
       <button disabled={item.isOutOfStock} onClick={() => onSelect(item)} className="block w-full p-5 text-left disabled:cursor-not-allowed">
