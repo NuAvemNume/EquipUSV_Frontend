@@ -19,7 +19,7 @@ export default function EquipmentDetailModal({ item, availableCount, bookableCou
         </div>
         <div className="mt-5 rounded-xl bg-teal-50 p-4"><p className="text-lg font-bold text-teal-900">{availableCount} available today of {item.totalCount} units</p><p className="mt-1 text-sm text-teal-800">Reserve full days, up to {item.maxBorrowDays} {item.maxBorrowDays === 1 ? "day" : "days"}.</p></div>
         <p className="mt-4 whitespace-pre-wrap text-sm leading-6 text-slate-600">{item.description || "No description provided."}</p>
-        <div className="mt-6 flex justify-end gap-3"><Button variant="secondary" onClick={onClose}>Close</Button><Button disabled={!bookableCount} onClick={onReserve}>Choose dates</Button></div>
+        <div className="mt-6 flex justify-end gap-3"><Button variant="secondary" onClick={onClose}>Close</Button><Button disabled={!bookableCount || item.isOutOfStock} onClick={onReserve}>Choose dates</Button></div>
       </div>
     </ModalShell>
   );

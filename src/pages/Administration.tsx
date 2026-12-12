@@ -10,6 +10,13 @@ import { fetchAvailableEquipmentIds } from "../data/reservationApi";
 import type { Equipment, EquipmentInput } from "../data/equipment";
 
 type AdminView = "inventory" | "reservations";
+function deleteErrorMessage(error: unknown) {
+  const message = error instanceof Error ? error.message : "Could not delete this equipment record.";
+  return /reservation|borrow history|conflict|409/i.test(message)
+    ? `${message} Update the status to OUT OF STOCK to move it to the end of the user catalog and prevent users from interacting with it.`
+    : message;
+}
+
 function localDateString(date = new Date()) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -93,7 +100,7 @@ export default function Administration() {
       setDeleting(null);
       notify("Equipment deleted.");
     } catch (deleteFailure) {
-      setDeleteError(deleteFailure instanceof Error ? deleteFailure.message : "Could not delete this equipment record.");
+      setDeleteError(deleteErrorMessage(deleteFailure));
     } finally { setSavingDelete(false); }
   }
 

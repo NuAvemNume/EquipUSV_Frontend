@@ -8,7 +8,7 @@ export const equipmentCategories = [
   "OTHER",
 ] as const;
 
-export const equipmentStatuses = ["AVAILABLE", "BORROWED", "BROKEN"] as const;
+export const equipmentStatuses = ["AVAILABLE", "BORROWED", "BROKEN", "OUT_OF_STOCK"] as const;
 
 export type EquipmentCategory = (typeof equipmentCategories)[number];
 export type EquipmentStatus = (typeof equipmentStatuses)[number];
@@ -40,16 +40,19 @@ export interface EquipmentGroup {
   totalCount: number;
   statuses: EquipmentStatus[];
   statusCounts: Partial<Record<EquipmentStatus, number>>;
+  isOutOfStock: boolean;
 }
 
 export function groupEquipment(items: Equipment[], availableEquipmentIds?: ReadonlySet<string>): EquipmentGroup[] {
   const grouped = new Map<string, Equipment[]>();
 
   for (const item of items) {
+    const isOutOfStock = item.status === "OUT_OF_STOCK";
     const key = JSON.stringify([
       item.category,
       item.name.trim().toLocaleLowerCase(),
       item.maxBorrowDays,
+      isOutOfStock,
     ]);
     const group = grouped.get(key) ?? [];
     group.push(item);
@@ -73,8 +76,10 @@ export function groupEquipment(items: Equipment[], availableEquipmentIds?: Reado
       totalCount: units.length,
       statuses: Array.from(new Set(units.map((unit) => unit.status))),
       statusCounts,
+      isOutOfStock: units.every((unit) => unit.status === "OUT_OF_STOCK"),
     };
-  }).sort((first, second) => first.name.localeCompare(second.name));
+  }).sort((first, second) => Number(first.isOutOfStock) - Number(second.isOutOfStock)
+    || first.name.localeCompare(second.name));
 }
 
 export function formatEquipmentValue(value: string) {
