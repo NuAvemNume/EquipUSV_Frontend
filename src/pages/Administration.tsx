@@ -12,9 +12,14 @@ import type { Equipment, EquipmentInput } from "../data/equipment";
 type AdminView = "inventory" | "reservations";
 function deleteErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : "Could not delete this equipment record.";
-  return /reservation|borrow history|conflict|409/i.test(message)
-    ? `${message} Update the status to OUT OF STOCK to move it to the end of the user catalog and prevent users from interacting with it.`
+  const isGenericConflict = /^(conflict|request failed \(409\))$/i.test(message.trim());
+  const isReservationConflict = /reservation|borrow history|conflict|409/i.test(message);
+  if (!isReservationConflict) return message;
+
+  const reason = isGenericConflict
+    ? "Equipment cannot be deleted while reservation records reference it."
     : message;
+  return `${reason} Update the status to OUT OF STOCK to move it to the end of the user catalog and prevent users from interacting with it.`;
 }
 
 function localDateString(date = new Date()) {
